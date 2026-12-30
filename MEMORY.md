@@ -38,8 +38,12 @@ See `PRD.md` (product) and `obsidian-plugin-plan.html` (full research/plan).
 - **Deep link** (`src/main.ts`): `registerObsidianProtocolHandler("kaakatu", …)`
   → `obsidian://kaakatu?v=ID&t=SECONDS` opens the view and seeks (via
   `loadVideoById` + `pendingSeek` consumed in `onReady`).
-- **Settings** (`src/settings.ts`): deck tag, notes folder, card format,
-  include source link (read the SR plugin's `data.json` for its tag/separators).
+- **Settings** (`src/settings.ts`): declarative `getSettingDefinitions()` (1.13+)
+  — main language, deck tag, seed tags, notes folder, card format, source
+  link, plus an About page (`SettingDefinitionPage` → `SettingPage`).
+- **Translation** (`src/translate.ts`): Google free endpoint
+  (`translate.googleapis.com`, `sl=auto` → main language). Target language is
+  detected from the caption track and written as `targetLanguage` frontmatter.
 - **Desktop-only** (`isDesktopOnly: true`) for v1.
 - **Tooling:** esbuild (CJS), TypeScript via `tsc -noEmit -skipLibCheck`.
   `main.js` is git-ignored build output.
@@ -51,7 +55,9 @@ See `PRD.md` (product) and `obsidian-plugin-plan.html` (full research/plan).
 - ✅ P2 transcript fetch + now-playing text tracking
 - ✅ P3 shadowing loop (toggleable ↺; seek → play → pause after +0.5s → 1s gap → repeat)
 - ✅ P4 seed harvesting → SR Markdown (+ settings tab, video notes)
-- ⬜ P5 pinyin generation
+- ✅ P5 translation (Google free endpoint → main language, inline + card answers),
+  target-language detection per video (`targetLanguage` frontmatter),
+  and an About page in settings
 - ⬜ P6 cache, TTS audio, BRAT release
 
 ## Gotchas

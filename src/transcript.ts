@@ -14,6 +14,40 @@ interface CaptionTrack {
   kind?: string; // "asr" = auto-generated, "standard"/absent = manual
 }
 
+export interface TranscriptResult {
+  segments: TranscriptSegment[];
+  languageCode: string;
+  languageName: string;
+}
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  zh: "Chinese",
+  "zh-Hans": "Chinese",
+  "zh-Hant": "Chinese",
+  "zh-CN": "Chinese",
+  "zh-TW": "Chinese",
+  ja: "Japanese",
+  ko: "Korean",
+  es: "Spanish",
+  fr: "French",
+  de: "German",
+  it: "Italian",
+  pt: "Portuguese",
+  en: "English",
+  hi: "Hindi",
+  sw: "Swahili",
+  nl: "Dutch",
+  ru: "Russian",
+  ar: "Arabic",
+};
+
+/** Map a YouTube caption language code to a friendly name. */
+export function languageName(code: string): string {
+  if (!code) return "Unknown";
+  const base = code.split("-")[0];
+  return LANGUAGE_NAMES[code] ?? LANGUAGE_NAMES[base] ?? code;
+}
+
 const INNERTUBE_PLAYER =
   "https://www.youtube.com/youtubei/v1/player?prettyPrint=false";
 
@@ -30,7 +64,7 @@ const ANDROID_UA =
  */
 export async function fetchTranscript(
   videoId: string
-): Promise<TranscriptSegment[]> {
+): Promise<TranscriptResult> {
   const tracks = await fetchCaptionTracks(videoId);
   if (!tracks.length) {
     throw new Error("This video has no captions available.");
@@ -39,7 +73,12 @@ export async function fetchTranscript(
   // Prefer a manually-created track over auto-generated captions.
   const track = tracks.find((t) => t.kind !== "asr") ?? tracks[0];
 
-  return fetchTimedText(track.baseUrl);
+  const segments = await fetchTimedText(track.baseUrl);
+  return {
+    segments,
+    languageCode: track.languageCode ?? "",
+    languageName: languageName(track.languageCode ?? ""),
+  };
 }
 
 async function fetchCaptionTracks(videoId: string): Promise<CaptionTrack[]> {

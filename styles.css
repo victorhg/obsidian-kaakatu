@@ -152,6 +152,12 @@
   to { transform: rotate(360deg); }
 }
 
+/* About settings page */
+.kaakatu-about-tagline {
+  font-style: italic;
+  color: var(--text-muted);
+}
+
 .lg-np-text {
   font-size: 22px;
   line-height: 1.45;
@@ -164,6 +170,12 @@
 /* MarkdownRenderer wraps the phrase in a <p>; drop its default margins. */
 .lg-np-text p {
   margin: 0;
+}
+
+.lg-np-translation {
+  font-size: 15px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
 }
 
 .lg-np-time {

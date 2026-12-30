@@ -1,6 +1,7 @@
 import { ItemView, WorkspaceLeaf, setIcon, MarkdownRenderer, Notice } from "obsidian";
 import { fetchTranscript, TranscriptSegment, fetchVideoMeta } from "./transcript";
 import { appendSeed, Seed } from "./cards";
+import { translate } from "./translate";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_KAAKATU = "kaakatu-view";
@@ -58,10 +59,12 @@ export class KaakatuView extends ItemView {
   private transcript: TranscriptSegment[] = [];
   private activeIndex = -1;
   private pollTimer: number | null = null;
+  private loadedTranslations: Record<number, string> = {};
 
   private videoId: string | null = null;
   private videoTitle = "";
   private videoChannel = "";
+  private targetLanguage = "";
   private pendingSeek: number | null = null;
 
   private isShadowing = false;
@@ -147,6 +150,7 @@ export class KaakatuView extends ItemView {
     this.pendingSeek = startSeconds ?? null;
 
     this.transcript = [];
+    this.loadedTranslations = {};
     this.activeIndex = -1;
     this.renderNowPlaying();
     this.showNotice(`Loading ${id}…`);
@@ -154,6 +158,7 @@ export class KaakatuView extends ItemView {
     this.videoId = id;
     this.videoTitle = id;
     this.videoChannel = "";
+    this.targetLanguage = "";
 
     await this.ensureYouTubeAPI();
     this.createPlayer(id);
@@ -165,11 +170,16 @@ export class KaakatuView extends ItemView {
     });
 
     try {
-      this.transcript = await fetchTranscript(id);
+      const result = await fetchTranscript(id);
+      this.transcript = result.segments;
+      this.targetLanguage = result.languageName;
       if (this.transcript.length) {
         this.activeIndex = 0;
         this.renderNowPlaying();
-        this.showNotice(`${this.transcript.length} transcript lines loaded.`, "info");
+        this.showNotice(
+          `${this.transcript.length} transcript lines loaded (${result.languageName}).`,
+          "info"
+        );
       } else {
         this.showNotice("No captions available for this video.", "error");
       }
@@ -335,7 +345,10 @@ export class KaakatuView extends ItemView {
     const card = this.nowPlayingEl.createDiv({ cls: "lg-np" });
 
     const header = card.createDiv({ cls: "lg-np-header" });
-    header.createEl("div", { cls: "lg-np-label", text: "Now playing" });
+    header.createEl("div", {
+      cls: "lg-np-label",
+      text: this.targetLanguage ? `Now playing · ${this.targetLanguage}` : "Now playing",
+    });
 
     const actions = header.createDiv({ cls: "lg-np-actions" });
 
@@ -363,7 +376,14 @@ export class KaakatuView extends ItemView {
     // extension, so PinyinPop would never attach its hover handlers.
     void MarkdownRenderer.render(this.app, seg.text, textEl, "", this);
 
+    const translation = this.loadedTranslations[this.activeIndex];
+    if (translation) {
+      card.createEl("div", { cls: "lg-np-translation", text: translation });
+    }
+
     card.createEl("div", { cls: "lg-np-time", text: fmtTime(seg.offset) });
+
+    void this.translateActiveSegment();
   }
 
   private toggleShadowing(seg: TranscriptSegment) {
@@ -414,10 +434,34 @@ export class KaakatuView extends ItemView {
     }
   }
 
+  /** Translate the active phrase into the main language for inline display. */
+  private async translateActiveSegment() {
+    const idx = this.activeIndex;
+    if (idx < 0 || idx >= this.transcript.length) return;
+    if (this.loadedTranslations[idx] !== undefined) return;
+
+    const translation = await translate(
+      this.transcript[idx].text,
+      this.plugin.settings.mainLanguage
+    );
+
+    // Only apply if we're still on the same segment (avoids races).
+    if (this.activeIndex === idx) {
+      this.loadedTranslations[idx] = translation;
+      this.renderNowPlaying();
+    }
+  }
+
   /** Harvest the current phrase as a Spaced Repetition flashcard. */
   private async plantSeed() {
     const seg = this.transcript[this.activeIndex];
     if (!seg || !this.videoId) return;
+
+    const idx = this.activeIndex;
+    let translation = this.loadedTranslations[idx];
+    if (!translation) {
+      translation = await translate(seg.text, this.plugin.settings.mainLanguage);
+    }
 
     const seed: Seed = {
       phrase: seg.text.replace(/\s+/g, " ").trim(),
@@ -425,6 +469,8 @@ export class KaakatuView extends ItemView {
       videoId: this.videoId,
       videoTitle: this.videoTitle || this.videoId,
       channel: this.videoChannel || undefined,
+      targetLanguage: this.targetLanguage || undefined,
+      translation,
     };
 
     try {
@@ -434,6 +480,7 @@ export class KaakatuView extends ItemView {
         seed,
         {
           deckTag: this.plugin.settings.deckTag,
+          seedTags: this.plugin.settings.seedTags,
           cardFormat: this.plugin.settings.cardFormat,
           includeSourceLink: this.plugin.settings.includeSourceLink,
         }

@@ -9,10 +9,15 @@ export interface Seed {
   videoId: string;
   videoTitle: string;
   channel?: string;
+  /** The language being learned (detected from the captions). */
+  targetLanguage?: string;
+  /** Translation into the learner's main language (filled in when known). */
+  translation?: string;
 }
 
 export interface CardOptions {
   deckTag: string;
+  seedTags: string;
   cardFormat: CardFormat;
   includeSourceLink: boolean;
 }
@@ -30,12 +35,15 @@ export function sourceLink(seed: Seed): string {
 
 /** Build the flashcard Markdown in the Spaced Repetition plugin's syntax. */
 export function buildFlashcard(seed: Seed, opts: CardOptions): string {
-  const back = opts.includeSourceLink ? sourceLink(seed) : "";
+  const backParts: string[] = [];
+  if (seed.translation) backParts.push(seed.translation);
+  if (opts.includeSourceLink) backParts.push(sourceLink(seed));
+
   if (opts.cardFormat === "single-line") {
-    return `${seed.phrase}::${back}`;
+    return `${seed.phrase}::${backParts.join(" ")}`;
   }
   // Multi-line card: front, then the "?" separator on its own line, then back.
-  return `${seed.phrase}\n?\n${back}`;
+  return `${seed.phrase}\n?\n${backParts.join("\n")}`;
 }
 
 function sanitizeFilename(title: string, videoId: string): string {
@@ -56,17 +64,26 @@ function escapeYaml(s: string): string {
   return s.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
-/** Frontmatter carrying the video provenance + the deck tag. */
-function buildFrontmatter(seed: Seed, deckTag: string): string {
-  const tag = deckTag.replace(/^#+/, "");
-  const lines = [
-    "---",
-    "tags:",
-    `  - ${tag}`,
+/** Frontmatter carrying the video provenance + deck/seed tags. */
+function buildFrontmatter(seed: Seed, opts: CardOptions): string {
+  const tags: string[] = [];
+  const push = (t: string) => {
+    const clean = t.trim().replace(/^#+/, "");
+    if (clean && !tags.includes(clean)) tags.push(clean);
+  };
+  push(opts.deckTag);
+  opts.seedTags.split(",").forEach(push);
+
+  const lines = ["---", "tags:"];
+  for (const t of tags) lines.push(`  - ${t}`);
+  lines.push(
     `videoId: "${seed.videoId}"`,
-    `title: "${escapeYaml(seed.videoTitle)}"`,
-    `url: "https://youtu.be/${seed.videoId}"`,
-  ];
+    `title: "${escapeYaml(seed.videoTitle)}"`
+  );
+  if (seed.targetLanguage) {
+    lines.push(`targetLanguage: "${escapeYaml(seed.targetLanguage)}"`);
+  }
+  lines.push(`url: "https://youtu.be/${seed.videoId}"`);
   if (seed.channel) {
     lines.push(`channel: "${escapeYaml(seed.channel)}"`);
   }
@@ -105,7 +122,7 @@ export async function appendSeed(
 
   await ensureFolder(vault, folder);
   const body = [
-    buildFrontmatter(seed, opts.deckTag),
+    buildFrontmatter(seed, opts),
     "",
     `# ${seed.videoTitle}`,
     "",
