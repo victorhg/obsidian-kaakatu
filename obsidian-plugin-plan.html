@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lang-Garden → Obsidian Plugin · Research &amp; Build Plan</title>
+<style>
+  :root {
+    --bg: #faf9f6;
+    --surface: #ffffff;
+    --ink: #1f2933;
+    --muted: #5b6470;
+    --line: #e6e2d9;
+    --accent: #2f6b4f;   /* forest */
+    --accent-2: #4a8f6b;
+    --accent-soft: #eaf3ee;
+    --gold: #b98a2e;
+    --gold-soft: #faf3e3;
+    --danger: #b0413e;
+    --danger-soft: #fbeceb;
+    --code-bg: #f4f2ec;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.6;
+    font-size: 16px;
+  }
+
+  header.hero {
+    background: linear-gradient(160deg, #24483a 0%, #2f6b4f 60%, #3d7a58 100%);
+    color: #f4f7f5;
+    padding: 72px 24px 64px;
+    text-align: center;
+  }
+  header.hero .kicker {
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    font-size: 12px;
+    font-weight: 700;
+    color: #b9d8c6;
+    margin-bottom: 14px;
+  }
+  header.hero h1 {
+    font-size: clamp(28px, 5vw, 46px);
+    line-height: 1.15;
+    margin: 0 0 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  header.hero p.sub {
+    max-width: 720px;
+    margin: 0 auto;
+    font-size: 18px;
+    color: #dbe8e0;
+  }
+  .hero-badges {
+    margin-top: 26px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .hero-badges span {
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  nav.toc {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(250,249,246,.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  nav.toc .wrap {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    scrollbar-width: thin;
+  }
+  nav.toc a {
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+  }
+  nav.toc a:hover { background: var(--accent-soft); color: var(--accent); }
+
+  main { padding: 48px 0 96px; }
+
+  section { margin-bottom: 56px; }
+  section > h2 {
+    font-size: 26px;
+    letter-spacing: -0.01em;
+    margin: 0 0 8px;
+    color: #16301f;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  section > h2 .num {
+    flex: none;
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  section > h2 + p.lead { color: var(--muted); font-size: 17px; margin-top: 2px; }
+  h3 { font-size: 19px; margin: 32px 0 10px; color: #1d3a2c; }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+
+  p { margin: 0 0 14px; }
+  a { color: var(--accent-2); }
+  strong { font-weight: 700; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 24px;
+    margin: 18px 0;
+    box-shadow: 0 1px 2px rgba(20,30,25,.04);
+  }
+  .card h4 { margin-top: 0; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0 22px;
+    font-size: 14px;
+    background: var(--surface);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  th, td {
+    text-align: left;
+    padding: 11px 14px;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+  th { background: #f0ede6; font-weight: 700; color: #24313a; font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+  td code, th code { background: var(--code-bg); padding: 1px 6px; border-radius: 5px; font-family: var(--mono); font-size: 12.5px; }
+
+  pre {
+    background: #1e2520;
+    color: #e8efe9;
+    border-radius: 12px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.55;
+    margin: 14px 0 20px;
+  }
+  pre code { font-family: inherit; }
+  code {
+    font-family: var(--mono);
+    font-size: .88em;
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+
+  .callout {
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 15px;
+    border-left: 4px solid;
+  }
+  .callout.info { background: var(--accent-soft); border-color: var(--accent); }
+  .callout.warn { background: var(--gold-soft); border-color: var(--gold); }
+  .callout.danger { background: var(--danger-soft); border-color: var(--danger); }
+  .callout .ttl { font-weight: 800; display: block; margin-bottom: 4px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 760px) {
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    header.hero { padding: 48px 18px 40px; }
+  }
+
+  .feature-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 800;
+    color: #1d3a2c;
+    margin-bottom: 6px;
+  }
+  .feature-head .emoji { font-size: 22px; }
+
+  .filepath {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: #7a6a35;
+    background: var(--gold-soft);
+    padding: 2px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 18px 0;
+  }
+  .flow .step {
+    flex: 1 1 160px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+    font-size: 13.5px;
+    font-weight: 600;
+    position: relative;
+  }
+  .flow .step .n {
+    display: block;
+    width: 22px; height: 22px;
+    margin: 0 auto 8px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 12px;
+    line-height: 22px;
+  }
+  .flow .arrow { align-self: center; color: var(--muted); font-size: 20px; }
+
+  .sr-syntax {
+    font-family: var(--mono);
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: block;
+    margin: 6px 0 12px;
+    font-size: 13px;
+    overflow-x: auto;
+  }
+
+  .src-list { font-size: 13.5px; color: var(--muted); }
+  .src-list li { margin-bottom: 8px; }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 28px 0 60px;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="kicker">Research &amp; Implementation Plan</div>
+  <h1>Lang-Garden → Obsidian Plugin</h1>
+  <p class="sub">Turning the shadowing, text-tracking, and video-player features of <strong>Ka'aKatu Lang-Garden</strong> into an Obsidian plugin that feeds the <strong>Spaced Repetition</strong> and <strong>PinyinPop</strong> ecosystem.</p>
+  <div class="hero-badges">
+    <span>📺 Video Player</span>
+    <span>🎯 Text Tracking</span>
+    <span>🔁 Shadowing</span>
+    <span>🧠 Spaced Repetition</span>
+    <span>🀄 PinyinPop</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#summary">1 · Summary</a>
+    <a href="#evaluation">2 · Feature Evaluation</a>
+    <a href="#vision">3 · The Vision</a>
+    <a href="#integration">4 · SR + PinyinPop</a>
+    <a href="#howto">5 · How to Build</a>
+    <a href="#architecture">6 · Architecture</a>
+    <a href="#roadmap">7 · Roadmap</a>
+    <a href="#risks">8 · Risks &amp; Decisions</a>
+    <a href="#sources">9 · Sources</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ============================================================ 1 -->
+<section id="summary">
+  <h2><span class="num">1</span>Executive Summary</h2>
+  <p class="lead">The three core features are <em>directly portable</em> to Obsidian. The key insight: the plugin's job is to <strong>write Markdown</strong>, not to own scheduling.</p>
+
+  <div class="card">
+    <p><strong>Lang-Garden</strong> (a Next.js/Supabase web app) has three features worth extracting into Obsidian:</p>
+    <ul>
+      <li><strong>📺 Video Player</strong> — embeds the YouTube IFrame API and drives playback programmatically.</li>
+      <li><strong>🎯 Text Tracking</strong> — a synchronized transcript where the currently-spoken line highlights and auto-scrolls as the video plays.</li>
+      <li><strong>🔁 Shadowing</strong> — loops a single transcript segment (play → pause → brief gap → replay) for pronunciation practice.</li>
+    </ul>
+    <p>In Obsidian, all three live inside a <strong>custom view</strong> (a "Studio" side-panel). The moment a learner harvests a phrase, the plugin writes a flashcard into a note using the exact Markdown syntax that the <strong>Obsidian Spaced Repetition</strong> plugin already understands (<code>::</code>, <code>?</code>, <code>==cloze==</code> + a <code>#flashcards</code> tag). Scheduling, review UI, and stats are delegated to that plugin. <strong>PinyinPop</strong> supplies hover-to-translate while reading, and our plugin optionally embeds pinyin directly into card answers.</p>
+  </div>
+
+  <div class="grid3">
+    <div class="card">
+      <h4>✅ Feasible</h4>
+      <p>Every lang-garden capability maps to a public Obsidian API primitive: <code>ItemView</code>, <code>registerView</code>, <code>requestUrl</code>, and the YouTube IFrame API.</p>
+    </div>
+    <div class="card">
+      <h4>🧩 Composability</h4>
+      <p>We don't rebuild SRS or dictionaries. We emit Markdown that the Spaced Repetition plugin parses, and let PinyinPop handle hover lookups.</p>
+    </div>
+    <div class="card">
+      <h4>⚠️ Main risk</h4>
+      <p>Transcript fetching is the fragile part — YouTube's InnerTube endpoint is fingerprint-sensitive. Mitigated with a dual-source strategy (see §8).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="evaluation">
+  <h2><span class="num">2</span>Feature Evaluation (Lang-Garden)</h2>
+  <p class="lead">What each feature is, how it is implemented today, and its Obsidian equivalent.</p>
+
+  <!-- Feature 1 -->
+  <div class="card">
+    <div class="feature-head"><span class="emoji">📺</span> Feature 1 — Video Player</div>
+    <p><strong>Where:</strong> <span class="filepath">components/studio/VideoPlayer.tsx</span> (container) + <span class="filepath">hooks/usePlayer.ts</span> (logic).</p>
+    <p><strong>How it works:</strong> A single <code>&lt;div id="youtube-player"&gt;</code> is mounted, then the YouTube IFrame API script (<code>https://www.youtube.com/iframe_api</code>) is injected once. A <code>YT.Player</code> instance is created with <code>playerVars: { playsinline: 1, rel: 0, enablejsapi: 1 }</code> and event handlers for <code>onReady</code> and <code>onStateChange</code>. The plugin calls four methods for everything: <code>getCurrentTime()</code>, <code>seekTo(seconds, allowSeekAhead)</code>, <code>playVideo()</code>, <code>pauseVideo()</code>, plus <code>destroy()</code> on teardown. There is also a mobile "mini-player" that docks to the viewport.</p>
+    <table>
+      <tr><th>Aspect</th><th>Lang-Garden (Next.js)</th><th>Obsidian equivalent</th></tr>
+      <tr><td>Host surface</td><td>React page <code>/watch/[videoId]</code></td><td>Custom <code>ItemView</code> (right sidebar or center leaf)</td></tr>
+      <tr><td>Player engine</td><td>YouTube IFrame API</td><td><strong>Identical</strong> — Obsidian Desktop is Electron, so iframes and the API work</td></tr>
+      <tr><td>Playback control</td><td><code>getCurrentTime / seekTo / play / pause</code></td><td><strong>Identical</strong></td></tr>
+      <tr><td>State</td><td>React state + refs</td><td>Plain class fields on the <code>ItemView</code></td></tr>
+    </table>
+    <div class="callout info"><span class="ttl">Portability: HIGH</span>No framework rewrite needed. The IFrame API is framework-agnostic; we just attach it to a container element inside the view's <code>contentEl</code>.</div>
+  </div>
+
+  <!-- Feature 2 -->
+  <div class="card">
+    <div class="feature-head"><span class="emoji">🎯</span> Feature 2 — Text Tracking (synchronized transcript)</div>
+    <p><strong>Where:</strong> <span class="filepath">hooks/usePlayer.ts</span> — <code>updateActiveSegment()</code> + <code>scrollActiveSegmentIntoView()</code>; rendering in <span class="filepath">components/TranscriptList.tsx</span>.</p>
+    <p><strong>How it works:</strong></p>
+    <ul>
+      <li>A <code>setInterval</code> fires every <strong>200 ms</strong> while the player is playing, calling <code>getCurrentTime()</code>.</li>
+      <li>The transcript is an ordered array of segments, each with <code>text</code>, <code>offset</code> (seconds) and <code>duration</code>. The active segment is the one where <code>time &gt;= offset && time &lt; nextOffset</code>.</li>
+      <li>The active line gets a highlight (<code>bg-forest-50</code>, bold text, a pulsing dot) and is scrolled into view — crucially, <em>only the transcript container</em> is scrolled, never the page, so the player stays pinned.</li>
+      <li>Clicking any line calls <code>seekToSegment(offset)</code> → <code>player.seekTo(offset, true)</code> + <code>playVideo()</code>.</li>
+      <li>Auto-scroll is a toggle (<code>autoScroll</code>), automatically disabled during shadowing.</li>
+    </ul>
+    <pre><code>const updateActiveSegment = (time) =&gt; {
+  const list = transcript;                 // [{text, offset, duration}, ...]
+  let index = -1;
+  for (let i = 0; i &lt; list.length; i++) {
+    const next = list[i+1]?.offset ?? list[i].offset + (list[i].duration || 5);
+    if (time &gt;= list[i].offset &amp;&amp; time &lt; next) { index = i; break; }
+  }
+  if (index !== -1 &amp;&amp; index !== activeIndex) {
+    activeIndex = index;
+    highlightAndScroll(index);              // scroll transcript container only
+  }
+};</code></pre>
+    <table>
+      <tr><th>Aspect</th><th>Lang-Garden</th><th>Obsidian equivalent</th></tr>
+      <tr><td>Timing poll</td><td>200 ms <code>setInterval</code></td><td><strong>Identical</strong></td></tr>
+      <tr><td>Segment lookup</td><td>Linear scan over ordered offsets</td><td><strong>Identical</strong> (or binary search — trivial win)</td></tr>
+      <tr><td>Highlight + scroll</td><td>React class toggling + <code>scrollTo</code></td><td>Direct DOM class toggling + <code>scrollTo</code> on the transcript <code>div</code></td></tr>
+      <tr><td>Click-to-seek</td><td><code>onClick</code> → <code>seekToSegment</code></td><td>Event delegation on the list</td></tr>
+    </table>
+    <div class="callout info"><span class="ttl">Portability: HIGH</span>This is ~40 lines of vanilla JS. No React, no state library — just a timer, an array, and DOM updates.</div>
+  </div>
+
+  <!-- Feature 3 -->
+  <div class="card">
+    <div class="feature-head"><span class="emoji">🔁</span> Feature 3 — Shadowing (segment loop)</div>
+    <p><strong>Where:</strong> <span class="filepath">hooks/usePlayer.ts</span> — <code>startShadowingItem()</code> / <code>stopShadowing()</code>.</p>
+    <p><strong>How it works:</strong> Given a segment (<code>offset</code> + <code>duration</code>), the plugin:</p>
+    <ol>
+      <li><code>seekTo(offset)</code> → <code>playVideo()</code>.</li>
+      <li>After <code>(duration + 0.5)s</code>, <code>pauseVideo()</code>.</li>
+      <li>After a <strong>500 ms</strong> gap, loop back to step 1.</li>
+      <li>Auto-scroll is disabled for the loop; re-enabled on stop.</li>
+    </ol>
+    <pre><code>function startShadowingItem(item) {
+  shadowingOffset = item.offset;
+  autoScroll = false;
+  const playLoop = () =&gt; {
+    if (!stillShadowing(item)) return;
+    player.seekTo(item.offset, true);
+    player.playVideo();
+    const ms = (item.duration + 0.5) * 1000;
+    setTimeout(() =&gt; {
+      player.pauseVideo();
+      setTimeout(playLoop, 500);   // breathing gap, then repeat
+    }, ms);
+  };
+  playLoop();
+}</code></pre>
+    <p>The UI exposes this as a repeat <code>🔁</code> button that appears on the <em>active</em> transcript line, with an animated "looping" state. This is the direct ancestor of the PRD's "Shadowing Practice Studio".</p>
+    <table>
+      <tr><th>Aspect</th><th>Lang-Garden</th><th>Obsidian equivalent</th></tr>
+      <tr><td>Loop timing</td><td><code>seekTo → play → pause → 500ms → repeat</code></td><td><strong>Identical</strong></td></tr>
+      <tr><td>Toggle</td><td>Repeat button on active line</td><td>Repeat button on active line (same DOM)</td></tr>
+      <tr><td>Optional</td><td>—</td><td>Playback-rate control (<code>player.setPlaybackRate()</code>) for slow shadowing</td></tr>
+    </table>
+    <div class="callout info"><span class="ttl">Portability: HIGH</span>Pure timing logic over the IFrame API. We can additionally offer <code>setPlaybackRate()</code>, which lang-garden does not yet expose — a natural upgrade for shadowing.</div>
+  </div>
+
+  <!-- Transcript pipeline -->
+  <div class="card">
+    <div class="feature-head"><span class="emoji">🗂️</span> Supporting system — Transcript pipeline</div>
+    <p><strong>Where:</strong> <span class="filepath">app/api/transcript/route.ts</span> → <span class="filepath">lib/transcript/fetch.ts</span> + <span class="filepath">lib/transcript/process.ts</span>.</p>
+    <p>The web app fetches captions through a server route (avoiding CORS), with a layered strategy:</p>
+    <ol>
+      <li><strong>Primary:</strong> Supadata.ai (paid, residential IPs, reliable) — returns <code>content[]</code> of <code>{text, offset, duration, lang}</code> plus <code>availableLangs</code>.</li>
+      <li><strong>Fallback:</strong> YouTube InnerTube tracklist + the <code>youtube-transcript</code> npm package.</li>
+      <li><strong>Post-processing:</strong> <code>normalizeTimings</code> (ms → seconds) and, for Chinese, <code>segmentChinese</code> via <strong>MandarinSpot</strong> to split text into <code>words[]</code> (needed for word-level hover + pinyin).</li>
+      <li><strong>Video metadata:</strong> YouTube oEmbed (title/author) fetched in parallel.</li>
+    </ol>
+    <p><strong>In Obsidian,</strong> the plugin runs client-side (no server), so we use the <code>requestUrl()</code> API — Obsidian's network helper that <em>bypasses CORS</em> — to call the same endpoints directly.</p>
+    <div class="callout warn"><span class="ttl">Key difference</span>Lang-garden has a server + database + API keys. The Obsidian plugin is fully local: no backend, no account. API keys (e.g. Supadata) become user-provided settings, and caching becomes a vault-local JSON file.</div>
+  </div>
+
+  <!-- Seed data model -->
+  <div class="card">
+    <div class="feature-head"><span class="emoji">🌱</span> The "Seed" — what a harvested phrase looks like</div>
+    <p>From <span class="filepath">types/index.ts</span>, a transcript segment (<code>TranscriptItem</code>) is the seed's ancestor:</p>
+    <pre><code>interface TranscriptItem {
+  text: string;            // the phrase in the target language
+  duration: number;        // seconds
+  offset: number;          // seconds from video start
+  lang?: string;
+  words?: string[];        // segmented words (Chinese)
+  pronunciation?: string;  // pinyin / romanization
+  translation?: string;    // learner-language translation
+}</code></pre>
+    <p>This is exactly what we need to emit a flashcard. The mapping to Spaced Repetition Markdown is covered in §4.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="vision">
+  <h2><span class="num">3</span>The Vision</h2>
+  <p class="lead">A "Language Garden Studio" side-panel that mirrors the Fertilizer Ground, with flashcards as its fruit.</p>
+
+  <div class="flow">
+    <div class="step"><span class="n">1</span>Open a note &amp; run "Open Language Garden Studio"</div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">2</span>Paste a YouTube URL</div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">3</span>Video + transcript load, tracking in sync</div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">4</span>Hover words (PinyinPop) · loop phrases (shadowing)</div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">5</span>Select a phrase → "Plant Seed"</div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="n">6</span>Flashcard written to the note in SR syntax</div>
+  </div>
+
+  <h3>Target user flow (per the brief)</h3>
+  <ol>
+    <li>Learner pastes a YouTube video (v1: YouTube only, matching lang-garden).</li>
+    <li>The transcript follows along (<strong>text tracking</strong>), with the active line highlighted.</li>
+    <li>They click a line, optionally loop it for <strong>shadowing</strong>, hover words for definitions (PinyinPop), and toggle pinyin/translation visibility.</li>
+    <li>They click <strong>"+ Seed"</strong> on a phrase. The plugin generates a flashcard and appends it to the note.</li>
+    <li>Review happens later inside the <strong>Spaced Repetition</strong> plugin — cards play the source audio/video context on the answer side.</li>
+  </ol>
+
+  <div class="card">
+    <h4>Scope decision: what the plugin is <em>not</em></h4>
+    <ul>
+      <li><strong>Not a new SRS engine.</strong> We delegate scheduling, review UI, and statistics to <code>obsidian-spaced-repetition</code>. We only <em>author</em> its Markdown.</li>
+      <li><strong>Not a new dictionary.</strong> We rely on PinyinPop for hover lookups. We only generate pinyin to <em>embed</em> in card answers (optional).</li>
+      <li><strong>Not a backend.</strong> No accounts, no cloud DB. The vault is the database (the core Obsidian philosophy).</li>
+      <li><strong>No "Knowledge Islands" / garden metaphor,</strong> at least not in v1 — Obsidian already has folders, tags, and links that serve the same organizing role.</li>
+    </ul>
+  </div>
+
+  <div class="callout info"><span class="ttl">Naming suggestion</span>"Language Garden Studio" (or "Garden Studio") preserves the brand while making clear it's a workspace, not a full app. Plugin id: <code>language-garden</code>.</div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="integration">
+  <h2><span class="num">4</span>Integration: Spaced Repetition + PinyinPop</h2>
+  <p class="lead">We speak each plugin's native "language" instead of fighting it.</p>
+
+  <h3>4.1 Obsidian Spaced Repetition — the flashcard contract</h3>
+  <p>Flashcards are <strong>plain Markdown inside normal notes</strong>. A note joins a deck via a tag (e.g. <code>#flashcards</code>) or a folder rule. The plugin parses cards, and injects an internal scheduling comment (<code>&lt;!--SR:...--&gt;</code>) that <em>we must never write ourselves</em> — it's the plugin's private state.</p>
+
+  <table>
+    <tr><th>Card type</th><th>Syntax</th><th>Best use for a language seed</th></tr>
+    <tr><td>Single-line basic</td><td><code>Q::A</code></td><td>Phrase → translation</td></tr>
+    <tr><td>Single-line reversed</td><td><code>Q:::A</code></td><td>Both directions tested (recognition + production)</td></tr>
+    <tr><td>Multi-line basic</td><td><code>Q<br>?<br>A</code></td><td>Longer sentences, or answer with audio embed</td></tr>
+    <tr><td>Multi-line reversed</td><td><code>Q<br>??<br>A</code></td><td>Bidirectional multi-line</td></tr>
+    <tr><td>Cloze</td><td><code>==hidden==</code> / <code>{{c1::...}}</code> / <code>**bold**</code></td><td>Fill-in-the-blank listening/reading drills</td></tr>
+  </table>
+
+  <p><strong>Rich media works inside cards</strong> — images, audio (<code>![[file.mp3]]</code>), video, LaTeX, and internal links. This is the hook: the <strong>answer side can embed the source YouTube clip or a TTS audio file</strong>, recreating lang-garden's "audio-first, context-tied" review cards.</p>
+
+  <p><strong>Card authoring strategy</strong> — our plugin generates one of:</p>
+  <pre><code># Flashcards (note-level tag, configurable)
+
+你好吗::How are you? — nǐ hǎo ma  [▶](https://youtu.be/VIDEO?t=42)</code></pre>
+  <pre><code>==今天天气很好==  →  The weather is nice today.
+![[seed-abc123.mp3]]   ← optional TTS audio embed on the answer</code></pre>
+
+  <div class="callout info"><span class="ttl">Why this works</span>We emit the public Markdown contract only. The Spaced Repetition plugin keeps owning parsing, scheduling (<code>SM-2-OSR</code> or <code>FSRS</code>), the review UI, and stats. No fragile cross-plugin API calls — this is the same "write Markdown, let the plugin parse it" pattern used by existing tools like CardBlanche.</div>
+
+  <h3>4.2 PinyinPop — the reading layer</h3>
+  <p><strong>PinyinPop</strong> (<code>zhongwen-vault</code>) is a hover dictionary: hover any Chinese text in the editor or reading view to see tone-colored pinyin + CC-CEDICT definitions, inspired by the Zhongwen browser extension. It has <em>no public JS API</em> — it's a passive overlay.</p>
+  <ul>
+    <li><strong>While watching/reading</strong> the transcript, PinyinPop (if installed) can provide instant hover definitions — though our transcript view is a custom <code>ItemView</code>, so hover lookups there must be <em>re-implemented</em> by our plugin (see below).</li>
+    <li><strong>For flashcards</strong>, PinyinPop's hover will work on any card rendered in the editor/reading view, so Chinese cards get free hover lookup during review.</li>
+  </ul>
+  <div class="callout warn"><span class="ttl">Reality check</span>PinyinPop hooks into Obsidian's <em>Markdown renderer</em> (editor + reading view). Our Studio view renders its own HTML, so PinyinPop won't reach inside it. Therefore our plugin must generate pinyin itself (via MandarinSpot, as lang-garden does, or a local library like <code>pinyin-pro</code>) and render it inline. PinyinPop remains the complementary reader for the <em>notes</em> we produce.</div>
+
+  <h3>4.3 The division of labor (summary)</h3>
+  <table>
+    <tr><th>Concern</th><th>Owner</th></tr>
+    <tr><td>Video playback, transcript sync, shadowing, phrase selection</td><td><strong>Our plugin</strong> (Studio view)</td></tr>
+    <tr><td>Pinyin/segmentation generation for display + cards</td><td><strong>Our plugin</strong> (MandarinSpot / pinyin-pro)</td></tr>
+    <tr><td>Hover dictionary in editor &amp; reading view</td><td><strong>PinyinPop</strong> (existing plugin)</td></tr>
+    <tr><td>Flashcard authoring (writing Markdown)</td><td><strong>Our plugin</strong></td></tr>
+    <tr><td>Scheduling, review, stats</td><td><strong>obsidian-spaced-repetition</strong> (existing plugin)</td></tr>
+    <tr><td>Storage / persistence</td><td><strong>The vault</strong> (Markdown files + <code>.obsidian/</code> JSON cache)</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="howto">
+  <h2><span class="num">5</span>How to Build an Obsidian Plugin</h2>
+  <p class="lead">The official path, condensed, with the parts we specifically need.</p>
+
+  <h3>5.1 Project shape &amp; toolchain</h3>
+  <ul>
+    <li><strong>Runtime:</strong> Node 18+ (LTS), <strong>npm</strong>, TypeScript, <strong>esbuild</strong> for bundling (per the official sample plugin).</li>
+    <li><strong>Entry point:</strong> <code>src/main.ts</code> compiled to <code>main.js</code>, loaded by Obsidian.</li>
+    <li><strong>Release artifacts:</strong> <code>main.js</code>, <code>manifest.json</code>, optional <code>styles.css</code>.</li>
+    <li><strong>Dev vault:</strong> always use a <em>separate</em> vault (never your real one) — plugin bugs can corrupt notes.</li>
+  </ul>
+  <pre><code>lang-garden-obsidian/
+├── manifest.json
+├── package.json          # esbuild scripts: dev (watch) / build
+├── tsconfig.json
+├── esbuild.config.mjs
+├── styles.css
+└── src/
+    ├── main.ts           # Plugin subclass: onload / onunload
+    ├── view.ts           # GardenStudioView extends ItemView
+    ├── transcript.ts     # requestUrl → Supadata / InnerTube
+    ├── pinyin.ts         # MandarinSpot / pinyin-pro
+    ├── tracking.ts       # active-segment + shadowing logic
+    └── card-writer.ts    # emit SR Markdown + #flashcards tag</code></pre>
+
+  <h3>5.2 <code>manifest.json</code></h3>
+  <pre><code>{
+  "id": "language-garden",
+  "name": "Language Garden Studio",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Watch YouTube videos with a synced transcript, shadow phrases, and harvest seeds as Spaced Repetition flashcards.",
+  "author": "…",
+  "authorUrl": "…",
+  "isDesktopOnly": true
+}</code></pre>
+  <div class="callout info"><span class="ttl"><code>isDesktopOnly: true</code></span>for v1. The YouTube IFrame API and <code>requestUrl</code> work best on desktop (Electron). Mobile support is a later, optional phase.</div>
+
+  <h3>5.3 Plugin lifecycle (<code>main.ts</code>)</h3>
+  <pre><code>import { Plugin } from "obsidian";
+import { GardenStudioView, VIEW_TYPE } from "./view";
+
+export default class LanguageGardenPlugin extends Plugin {
+  async onload() {
+    // 1. Register the custom view
+    this.registerView(VIEW_TYPE, (leaf) =&gt; new GardenStudioView(leaf, this));
+
+    // 2. Command to open it in the right sidebar
+    this.addCommand({
+      id: "open-studio",
+      name: "Open Language Garden Studio",
+      callback: () =&gt; this.activateView(),
+    });
+
+    // 3. Ribbon icon
+    this.addRibbonIcon("sprout", "Language Garden Studio", () =&gt; this.activateView());
+  }
+
+  async activateView() {
+    const { workspace } = this.app;
+    let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
+    if (!leaf) leaf = workspace.getRightLeaf(false);
+    await leaf.setViewState({ type: VIEW_TYPE, active: true });
+    workspace.revealLeaf(leaf);
+  }
+
+  onunload() { /* destroy YT player, clear timers */ }
+}</code></pre>
+
+  <h3>5.4 The custom view (<code>ItemView</code>)</h3>
+  <pre><code>import { ItemView, WorkspaceLeaf } from "obsidian";
+
+export const VIEW_TYPE = "language-garden-view";
+
+export class GardenStudioView extends ItemView {
+  private player: any;           // YT.Player
+  private transcript: Segment[]; // {text, offset, duration, words?}
+  private activeIndex = -1;
+  private shadowTimer: number | null = null;
+
+  constructor(leaf: WorkspaceLeaf, private plugin: LanguageGardenPlugin) {
+    super(leaf);
+  }
+
+  getViewType() { return VIEW_TYPE; }
+  getDisplayText() { return "Language Garden Studio"; }
+  getIcon() { return "sprout"; }
+
+  async onOpen() {
+    this.buildUI();              // paste form + player div + transcript list
+    this.injectYouTubeAPI();     // load iframe_api once
+  }
+  async onClose() {
+    this.player?.destroy?.();
+    this.clearTimers();
+  }
+}</code></pre>
+
+  <h3>5.5 Network access — <code>requestUrl()</code></h3>
+  <p>Obsidian's <code>requestUrl</code> (from <code>obsidian</code>) performs HTTP requests that <strong>bypass CORS</strong> — the crucial replacement for lang-garden's server route. It's used for the transcript fetch and YouTube oEmbed metadata.</p>
+  <pre><code>import { requestUrl } from "obsidian";
+
+async function fetchTranscript(videoId: string) {
+  // Option A: Supadata (paid key from settings)
+  // Option B: InnerTube `youtubei/v1/player` POST with an ANDROID client
+  const res = await requestUrl({
+    url: "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "User-Agent": "com.google.android.youtube/20.10.38 (Linux; U; Android 14)",
+    },
+    body: JSON.stringify({
+      context: { client: { clientName: "ANDROID", clientVersion: "20.10.38" } },
+      videoId,
+    }),
+  });
+  return parseCaptionTracks(res.json);
+}</code></pre>
+
+  <h3>5.6 Distributing the plugin</h3>
+  <ol>
+    <li>Build <code>main.js</code> + <code>manifest.json</code> + <code>styles.css</code>.</li>
+    <li>Create a GitHub release with the artifacts attached.</li>
+    <li>For community listing: submit a PR to <code>obsidianmd/obsidian-releases</code> adding your repo to <code>community-plugins.json</code>.</li>
+    <li>For early testing: install via <strong>BRAT</strong> (beta review tool) — standard practice for pre-review plugins.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="architecture">
+  <h2><span class="num">6</span>Architecture</h2>
+  <p class="lead">Four modules, one view, zero backend.</p>
+
+  <div class="card">
+    <h4>Component diagram</h4>
+    <pre><code>┌──────────────────────────────────────────────────────────────┐
+│                     GardenStudioView (ItemView)              │
+│  ┌──────────────┐   ┌────────────────────────────────────┐   │
+│  │  VideoPlayer  │   │  TranscriptList                    │   │
+│  │  (YT iframe)  │◄──┤  · active-segment highlight        │   │
+│  │  seekTo/play  │   │  · auto-scroll (container only)    │   │
+│  │  /pause/rate  │   │  · click → seek                    │   │
+│  └──────┬───────┘   │  · 🔁 shadowing button              │   │
+│         │           │  · + Seed button                    │   │
+│         └─────┬─────┴───────────────┬────────────────────┘   │
+│               │ getCurrentTime()    │ onSeed(segment)        │
+│               ▼                     ▼                        │
+│        ┌─────────────┐      ┌──────────────────┐             │
+│        │  tracking.ts │      │  card-writer.ts  │             │
+│        │  (200ms poll)│      │  → SR Markdown   │             │
+│        └─────────────┘      └────────┬─────────┘             │
+└──────────────────────────────────────┼───────────────────────┘
+                          ┌────────────▼────────────┐
+                          │  transcript.ts / pinyin │
+                          │  requestUrl → Supadata / │
+                          │  InnerTube; MandarinSpot │
+                          └─────────────────────────┘
+                          │
+                          ▼
+        writes to the active note:
+        phrase::translation (pinyin)  [▶ timestamp link]
+        + #flashcards tag  →  parsed by obsidian-spaced-repetition</code></pre>
+  </div>
+
+  <h3>Data model (vault-local)</h3>
+  <table>
+    <tr><th>Entity</th><th>Representation</th><th>Notes</th></tr>
+    <tr><td>Video</td><td>Frontmatter block in a "video note" or just a URL in the card</td><td>Optional: a note per video storing metadata + full transcript</td></tr>
+    <tr><td>Transcript segment</td><td>In-memory array during a session</td><td>Can be cached to <code>.obsidian/plugins/language-garden/cache.json</code></td></tr>
+    <tr><td>Seed / flashcard</td><td>A Markdown line/block in the user's note</td><td>The durable artifact — lives in the vault forever</td></tr>
+    <tr><td>Settings</td><td><code>PluginSettingTab</code> + <code>this.saveData()</code></td><td>API keys, default deck tag, pinyin on/off, target language</td></tr>
+  </table>
+
+  <h3>Vault structure (example)</h3>
+  <pre><code>Vault/
+├── Language/
+│   ├── Chinese - Vlog #42.md     ← video note: metadata + transcript + cards
+│   └── deck/
+│       └── Everyday Phrases.md   ← harvested seeds (flashcards)
+└── .obsidian/plugins/language-garden/
+    └── cache.json                ← transcript cache (optional)</code></pre>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="roadmap">
+  <h2><span class="num">7</span>Roadmap</h2>
+  <p class="lead">Incremental, each phase independently shippable and testable.</p>
+
+  <table>
+    <tr><th>Phase</th><th>Goal</th><th>Deliverable</th></tr>
+    <tr><td><strong>P0 — Scaffold</strong></td><td>Sample plugin + dev vault + esbuild + a command/ribbon that opens an empty view</td><td>Runnable skeleton, registered <code>ItemView</code></td></tr>
+    <tr><td><strong>P1 — Video player</strong></td><td>Paste URL → embed YouTube IFrame API, play/pause, seek</td><td>Working player in a sidebar leaf</td></tr>
+    <tr><td><strong>P2 — Transcript + tracking</strong></td><td><code>requestUrl</code> fetch (Supadata primary, InnerTube fallback), render list, active-line highlight + auto-scroll + click-to-seek</td><td>Fully synchronized transcript (text tracking ✅)</td></tr>
+    <tr><td><strong>P3 — Shadowing</strong></td><td>Repeat button → seek/play/pause/gap loop; optional playback rate</td><td>Shadowing loop ✅</td></tr>
+    <tr><td><strong>P4 — Seed harvesting</strong></td><td>"+ Seed" writes SR Markdown to the active note + <code>#flashcards</code> tag; configurable card template</td><td>Flashcards appear in Spaced Repetition review ✅</td></tr>
+    <tr><td><strong>P5 — Pinyin</strong></td><td>MandarinSpot (or <code>pinyin-pro</code>) segmentation + inline pinyin; toggle in settings</td><td>Chinese learners get pinyin on hover &amp; in cards</td></tr>
+    <tr><td><strong>P6 — Polish</strong></td><td>Settings tab, transcript cache, audio/TTS embed on answers, video-note template, BRAT release</td><td>Community-ready v0.1</td></tr>
+  </table>
+
+  <div class="callout info"><span class="ttl">Fastest path to value</span>P1–P4 constitute a working MVP: a learner can watch, follow, shadow, and harvest flashcards. P0–P4 are estimated at a focused 2–3 weeks given the lang-garden code as a reference implementation.</div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section id="risks">
+  <h2><span class="num">8</span>Risks &amp; Decisions</h2>
+
+  <div class="card">
+    <div class="feature-head"><span class="emoji">⚠️</span> Transcript fetching fragility (highest risk)</div>
+    <p>YouTube's InnerTube endpoint validates client fingerprints; the wrong <code>clientName</code>/User-Agent pair returns <code>LOGIN_REQUIRED</code>. Existing plugins confirm only the <strong>ANDROID</strong> client + matching Android User-Agent works for caption retrieval. Lang-garden itself had to add Supadata.ai precisely because InnerTube gets blocked from Vercel's IPs.</p>
+    <ul>
+      <li><strong>Mitigation:</strong> dual-source — Supadata (user-provided key) → InnerTube fallback, exactly mirroring lang-garden.</li>
+      <li><strong>Local advantage:</strong> Obsidian runs on the <em>user's own machine/IP</em>, not a datacenter, so InnerTube is far less likely to be blocked than a Vercel serverless function.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="feature-head"><span class="emoji">🀄</span> PinyinPop can't see inside our view</div>
+    <p>PinyinPop hooks the Markdown renderer, not arbitrary <code>ItemView</code> DOM. So hover-definitions inside the Studio must be self-implemented (we generate pinyin + definitions ourselves). PinyinPop still enhances the <em>notes/cards</em> we write. Decision: <strong>self-generate pinyin</strong>; treat PinyinPop as a complementary reader.</p>
+  </div>
+
+  <div class="card">
+    <div class="feature-head"><span class="emoji">🧠</span> Don't touch SR's scheduling comments</div>
+    <p><code>obsidian-spaced-repetition</code> owns card parsing, scheduling, and the <code>&lt;!--SR:...--&gt;</code> comments. We only write the public Markdown contract. Decision: <strong>never write or modify scheduling comments</strong>; if a card must be edited, edit only the visible text.</p>
+  </div>
+
+  <div class="card">
+    <div class="feature-head"><span class="emoji">📱</span> Desktop-first</div>
+    <p>YouTube IFrame API + Electron iframes are reliable on desktop. Mobile Obsidian has sandbox/iframe limitations. Decision: ship <code>isDesktopOnly: true</code> for v1.</p>
+  </div>
+
+  <div class="card">
+    <div class="feature-head"><span class="emoji">🔑</span> No bundled API keys</div>
+    <p>Supadata is paid. Decision: expose it (and any future TTS/Whisper key) as a <code>PluginSettingTab</code>; the free InnerTube path stays the default so the plugin works with zero configuration.</p>
+  </div>
+
+  <h3>Open questions to resolve before building</h3>
+  <ul>
+    <li>Card template defaults: single-line <code>::</code>, reversed <code>:::</code>, or cloze <code>== ==</code> as the default for a harvested phrase?</li>
+    <li>Where do seeds land: the <em>currently active note</em>, a per-video note, or a dedicated deck note/folder? (Recommend: active note by default, configurable.)</li>
+    <li>Should each harvest also create a <em>source video note</em> (metadata + full transcript), or is a timestamped link inside the card enough?</li>
+    <li>Do we need word-level pinyin for <em>every</em> language, or Chinese-first (matching lang-garden's MandarinSpot focus) with romanization for others later?</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 9 -->
+<section id="sources">
+  <h2><span class="num">9</span>Sources &amp; Prior Art</h2>
+  <p class="lead">Everything referenced, so the plan can be re-verified.</p>
+
+  <div class="card">
+    <h4>Obsidian plugin development</h4>
+    <ul class="src-list">
+      <li><a href="https://docs.obsidian.md/Plugins/Getting+started/Build+a+plugin/">Build a plugin — Obsidian Developer Documentation</a> (docs.obsidian.md)</li>
+      <li><a href="https://github.com/obsidianmd/obsidian-sample-plugin">obsidianmd/obsidian-sample-plugin</a> — TypeScript + esbuild sample (manifest, bundling, main.ts)</li>
+      <li><a href="https://github.com/obsidianmd/obsidian-api">obsidianmd/obsidian-api</a> — <code>obsidian.d.ts</code> (Plugin, ItemView, requestUrl, PluginSettingTab)</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>Spaced Repetition (obsidian-spaced-repetition)</h4>
+    <ul class="src-list">
+      <li><a href="https://github.com/st3v3nmw/obsidian-spaced-repetition">st3v3nmw/obsidian-spaced-repetition</a> — plugin + README (flashcard types, decks)</li>
+      <li><a href="https://stephenmwangi.com/obsidian-spaced-repetition/flashcards/flashcards-overview/">Flashcards Overview</a> — <code>::</code>, <code>:::</code>, <code>?</code>, <code>??</code>, <code>==cloze==</code>, rich media, <code>&lt;!--SR:...--&gt;</code> internal state</li>
+      <li><a href="https://github.com/whsv26/obsidian-card-blanche">whsv26/obsidian-card-blanche</a> — prior art: a plugin that <em>writes</em> SR flashcards (proves the "write Markdown, don't touch scheduling" pattern)</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>Pinyin / Chinese</h4>
+    <ul class="src-list">
+      <li><a href="https://github.com/woop18/Zhongwen-Vault">WooP18/Zhongwen-Vault</a> (PinyinPop, id <code>zhongwen-vault</code>) — hover pinyin + CC-CEDICT, editor + reading view</li>
+      <li>Lang-Garden's own <code>segmentChinese</code> via <strong>MandarinSpot</strong> (<span class="filepath">lib/transcript/process.ts</span>)</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>YouTube transcript prior art (Obsidian)</h4>
+    <ul class="src-list">
+      <li><a href="https://github.com/lstrzepek/obsidian-yt-transcript">lstrzepek/obsidian-yt-transcript</a> (YTranscript) — InnerTube <code>youtubei/v1/player</code>, side panel, clickable timestamps</li>
+      <li><a href="https://github.com/leoyang1984/obsidian-lumen-youtube-public">leoyang1984/obsidian-lumen-youtube-public</a> (Lumen) — video plays in Obsidian with a following transcript (closest prior art to this plan)</li>
+      <li><a href="https://github.com/ybl0901/obsidian-youtube-transcript">ybl0901/obsidian-youtube-transcript</a> — ANDROID client + matching User-Agent requirement</li>
+      <li>Lang-Garden's own <code>lib/transcript/fetch.ts</code> — Supadata.ai primary → InnerTube fallback, <code>extractVideoId</code> regex</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>Lang-Garden source (the feature donor)</h4>
+    <ul class="src-list">
+      <li><span class="filepath">hooks/usePlayer.ts</span> — player lifecycle, <code>updateActiveSegment</code>, <code>startShadowingItem</code></li>
+      <li><span class="filepath">components/studio/VideoPlayer.tsx</span> — YouTube iframe container</li>
+      <li><span class="filepath">components/TranscriptList.tsx</span> — transcript rendering, + Seed, shadowing button</li>
+      <li><span class="filepath">app/api/transcript/route.ts</span> + <span class="filepath">lib/transcript/*</span> — fetch + post-processing pipeline</li>
+      <li><span class="filepath">types/index.ts</span> — <code>TranscriptItem</code> seed model</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Lang-Garden → Obsidian Plugin — Research &amp; Build Plan.</strong> Prepared from a source-code evaluation of <code>../lang-garden</code> and web research on the Obsidian plugin API, <code>obsidian-spaced-repetition</code>, and PinyinPop. All external sources are linked in §9.</p>
+  </div>
+</footer>
+
+</body>
+</html>
