@@ -1,4 +1,4 @@
-.language-garden-studio {
+.kaakatu-studio {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -82,13 +82,15 @@
   border: 1px solid var(--background-modifier-border);
   border-radius: 12px;
   padding: 18px 20px;
-  cursor: pointer;
   background: var(--background-secondary);
-  transition: background 0.12s ease;
 }
 
-.lg-np:hover {
-  background: var(--background-modifier-hover);
+.lg-np-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .lg-np-label {
@@ -96,8 +98,32 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
-  margin-bottom: 10px;
+  margin: 0;
   font-weight: 700;
+}
+
+.lg-replay-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.lg-replay-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.lg-replay-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .lg-np-text {
@@ -107,6 +133,11 @@
   color: var(--text-normal);
   overflow-wrap: break-word;
   word-break: break-word;
+}
+
+/* MarkdownRenderer wraps the phrase in a <p>; drop its default margins. */
+.lg-np-text p {
+  margin: 0;
 }
 
 .lg-np-time {

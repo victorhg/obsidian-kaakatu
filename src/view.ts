@@ -1,7 +1,7 @@
-import { ItemView, WorkspaceLeaf } from "obsidian";
+import { ItemView, WorkspaceLeaf, setIcon, MarkdownRenderer } from "obsidian";
 import { fetchTranscript, TranscriptSegment } from "./transcript";
 
-export const VIEW_TYPE_LANGUAGE_GARDEN = "language-garden-view";
+export const VIEW_TYPE_KAAKATU = "kaakatu-view";
 
 declare global {
   interface Window {
@@ -46,8 +46,9 @@ function fmtTime(seconds: number): string {
  * The "Fertilizer Ground" of Lang-Garden, ported to an Obsidian view.
  * Now-playing transcript follows the video one phrase at a time.
  */
-export class GardenStudioView extends ItemView {
+export class KaakatuView extends ItemView {
   private player: any = null;
+  private playerInnerEl: HTMLElement;
   private urlInput: HTMLInputElement;
   private nowPlayingEl: HTMLElement;
   private noticeEl: HTMLElement;
@@ -61,11 +62,11 @@ export class GardenStudioView extends ItemView {
   }
 
   getViewType(): string {
-    return VIEW_TYPE_LANGUAGE_GARDEN;
+    return VIEW_TYPE_KAAKATU;
   }
 
   getDisplayText(): string {
-    return "Language Garden Studio";
+    return "Kaakatu — Language Garden Studio";
   }
 
   getIcon(): string {
@@ -75,10 +76,10 @@ export class GardenStudioView extends ItemView {
   async onOpen() {
     const container = this.contentEl;
     container.empty();
-    container.addClass("language-garden-studio");
+    container.addClass("kaakatu-studio");
 
     const header = container.createDiv({ cls: "lg-header" });
-    header.createEl("h4", { text: "Language Garden Studio" });
+    header.createEl("h4", { text: "Kaakatu — Language Garden Studio" });
 
     const form = container.createEl("form", { cls: "lg-url-form" });
     form.addEventListener("submit", (e) => {
@@ -95,8 +96,7 @@ export class GardenStudioView extends ItemView {
     loadBtn.setAttribute("type", "submit");
 
     const playerWrap = container.createDiv({ cls: "lg-player" });
-    const playerInner = playerWrap.createDiv({ cls: "lg-player-inner" });
-    playerInner.id = "lg-youtube-player";
+    this.playerInnerEl = playerWrap.createDiv({ cls: "lg-player-inner" });
 
     this.noticeEl = container.createDiv({ cls: "lg-notice" });
     this.nowPlayingEl = container.createDiv({ cls: "lg-transcript" });
@@ -177,10 +177,25 @@ export class GardenStudioView extends ItemView {
     }
     this.stopTracking();
 
-    this.player = new window.YT.Player("lg-youtube-player", {
-      videoId: id,
-      playerVars: { playsinline: 1, rel: 0, enablejsapi: 1 },
+    // Build the <iframe> ourselves and pass the ELEMENT to YT.Player. Passing
+    // an id string makes the widgetapi take Google's experimental sandboxed
+    // srcdoc path, which is broken inside Obsidian's Electron (app://): the
+    // frame ends up sandboxed without allow-scripts and the player never loads.
+    this.playerInnerEl.empty();
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture");
+    iframe.setAttribute("allowfullscreen", "");
+    iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    iframe.setAttribute("frameborder", "0");
+    iframe.src =
+      `https://www.youtube.com/embed/${id}?enablejsapi=1&playsinline=1&rel=0` +
+      `&origin=${encodeURIComponent(window.location.origin)}`;
+    this.playerInnerEl.appendChild(iframe);
+
+    // videoId lives in the iframe src above, so only events are needed here.
+    this.player = new window.YT.Player(iframe, {
       events: {
+        onReady: () => this.startTracking(),
         onStateChange: (e: any) => {
           // 1 = playing. Start/stop the tracking poll with playback.
           if (e.data === 1) this.startTracking();
@@ -188,6 +203,37 @@ export class GardenStudioView extends ItemView {
         },
       },
     });
+
+    this.patchSendMessage();
+  }
+
+  /**
+   * The widgetapi's sendMessage posts to the iframe with a target origin
+   * derived from the iframe's own src (https://www.youtube.com). While the
+   * iframe is still on about:blank during load it inherits Obsidian's
+   * app://obsidian.md origin, so the target mismatches and throws an uncaught
+   * DOMException on every 250 ms polling tick. Patch it to post with "*" so
+   * the parent→iframe handshake (listening heartbeat + commands) never throws.
+   */
+  private patchSendMessage() {
+    const player = this.player;
+    if (!player || typeof player.sendMessage !== "function") return;
+
+    const id = player.id;
+    const getIframe =
+      typeof player.getIframe === "function"
+        ? player.getIframe.bind(player)
+        : () => null;
+
+    player.sendMessage = (msg: any) => {
+      if (!msg) return;
+      msg.id = msg.id ?? id;
+      msg.channel = "widget";
+      const iframe = getIframe();
+      if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage(JSON.stringify(msg), "*");
+      }
+    };
   }
 
   // ── Text tracking ────────────────────────────────────────────────
@@ -243,17 +289,34 @@ export class GardenStudioView extends ItemView {
     }
 
     const card = this.nowPlayingEl.createDiv({ cls: "lg-np" });
-    card.setAttribute("title", "Click to replay this phrase");
-    card.addEventListener("click", () => this.seekTo(seg.offset));
 
-    card.createEl("div", { cls: "lg-np-label", text: "Now playing" });
-    card.createEl("div", { cls: "lg-np-text", text: seg.text });
+    const header = card.createDiv({ cls: "lg-np-header" });
+    header.createEl("div", { cls: "lg-np-label", text: "Now playing" });
+
+    const replayBtn = header.createEl("button", { cls: "lg-replay-btn" });
+    replayBtn.setAttribute("type", "button");
+    replayBtn.setAttribute("aria-label", "Replay this phrase");
+    replayBtn.setAttribute("title", "Replay this phrase");
+    setIcon(replayBtn, "rotate-ccw");
+    replayBtn.addEventListener("click", () => this.replay(seg.offset));
+
+    const textEl = card.createDiv({ cls: "lg-np-text" });
+    // Render through Obsidian's MarkdownRenderer so PinyinPop's
+    // registerMarkdownPostProcessor wraps the Chinese runs in hoverable spans.
+    // Plain DOM (createEl) bypasses both the post-processor and the editor
+    // extension, so PinyinPop would never attach its hover handlers.
+    void MarkdownRenderer.render(this.app, seg.text, textEl, "", this);
+
     card.createEl("div", { cls: "lg-np-time", text: fmtTime(seg.offset) });
   }
 
-  private seekTo(offset: number) {
-    if (this.player && typeof this.player.seekTo === "function") {
+  private replay(offset: number) {
+    if (!this.player) return;
+    if (typeof this.player.seekTo === "function") {
       this.player.seekTo(offset, true);
+    }
+    if (typeof this.player.playVideo === "function") {
+      this.player.playVideo();
     }
   }
 }

@@ -1,10 +1,10 @@
 {
-  "id": "language-garden",
-  "name": "Language Garden Studio",
+  "id": "kaakatu",
+  "name": "Kaakatu — Language Garden Studio",
   "version": "0.1.0",
   "minAppVersion": "1.4.0",
-  "description": "Watch YouTube videos with a synced transcript, shadow phrases, and harvest seeds as Spaced Repetition flashcards.",
+  "description": "Grow the language you love. Follow YouTube transcripts in sync, practice shadowing, and harvest phrases as Spaced Repetition flashcards.",
   "author": "Victor Hugo Germano",
-  "authorUrl": "",
+  "authorUrl": "https://github.com/victorhg",
   "isDesktopOnly": true
 }

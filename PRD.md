@@ -1,9 +1,9 @@
-# PRD — Language Garden Studio (Obsidian Plugin)
+# PRD — Kaakatu — Language Garden Studio (Obsidian Plugin)
 
 ## Project Description
 
-**Language Garden Studio** is an Obsidian community plugin that brings the
-immersive video-learning workflow of *Ka'aKatu Lang-Garden* into the vault.
+**Kaakatu** is an Obsidian community plugin that brings the immersive
+video-learning workflow of the Kaakatu website into the vault.
 
 It lets a learner paste a YouTube video, follow its transcript in sync
 (text tracking), loop phrases for pronunciation practice (shadowing), and

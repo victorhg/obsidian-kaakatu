@@ -1,20 +1,22 @@
 {
-  "name": "language-garden",
+  "name": "kaakatu",
   "version": "0.1.0",
-  "description": "Watch YouTube videos with a synced transcript, shadow phrases, and harvest seeds as Spaced Repetition flashcards.",
+  "description": "Grow the language you love. Follow YouTube transcripts in sync, practice shadowing, and harvest phrases as Spaced Repetition flashcards.",
   "main": "main.js",
+  "author": "Victor Hugo Germano (https://github.com/victorhg)",
+  "license": "MIT",
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-    "deploy": "npm run build && mkdir -p \"$HOME/Vaults/off_vault/.obsidian/plugins/language-garden\" && cp main.js manifest.json styles.css \"$HOME/Vaults/off_vault/.obsidian/plugins/language-garden/\""
+    "deploy": "npm run build && mkdir -p \"$HOME/Vaults/off_vault/.obsidian/plugins/kaakatu\" && cp main.js manifest.json styles.css \"$HOME/Vaults/off_vault/.obsidian/plugins/kaakatu/\""
   },
   "keywords": [
     "obsidian",
     "language-learning",
     "youtube",
-    "spaced-repetition"
+    "spaced-repetition",
+    "chinese"
   ],
-  "license": "MIT",
   "devDependencies": {
     "@types/node": "^22.10.0",
     "builtin-modules": "^3.3.0",

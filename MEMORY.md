@@ -4,17 +4,18 @@ Durable decisions and context for this repository. Keep concise: what and why.
 
 ## Project
 
-Obsidian community plugin **"Language Garden Studio"** (id `language-garden`)
-that ports Ka'aKatu Lang-Garden's video-learning loop into Obsidian: YouTube
-video + synchronized transcript ("now playing" one phrase at a time) +
-shadowing + seed harvesting as Spaced Repetition flashcards.
+Obsidian community plugin **"Kaakatu — Language Garden Studio"** (id `kaakatu`)
+that ports the Kaakatu
+language-learning loop into Obsidian: YouTube video + synchronized transcript
+("now playing" one phrase at a time) + shadowing + seed harvesting as Spaced
+Repetition flashcards.
 
 See `PRD.md` (product) and `obsidian-plugin-plan.html` (full research/plan).
 
 ## Dev vault
 
 - Path: `~/Vaults/off_vault/`
-- Plugin installed at `~/Vaults/off_vault/.obsidian/plugins/language-garden/`
+- Plugin installed at `~/Vaults/off_vault/.obsidian/plugins/kaakatu/`
 - Deploy with `npm run deploy` (builds + copies `main.js`, `manifest.json`,
   `styles.css` into the vault). Reload the plugin in Obsidian after deploy.
 

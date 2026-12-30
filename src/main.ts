@@ -1,20 +1,20 @@
 import { Plugin, WorkspaceLeaf } from "obsidian";
-import { GardenStudioView, VIEW_TYPE_LANGUAGE_GARDEN } from "./view";
+import { KaakatuView, VIEW_TYPE_KAAKATU } from "./view";
 
-export default class LanguageGardenPlugin extends Plugin {
+export default class KaakatuPlugin extends Plugin {
   async onload() {
     this.registerView(
-      VIEW_TYPE_LANGUAGE_GARDEN,
-      (leaf: WorkspaceLeaf) => new GardenStudioView(leaf)
+      VIEW_TYPE_KAAKATU,
+      (leaf: WorkspaceLeaf) => new KaakatuView(leaf)
     );
 
-    this.addRibbonIcon("sprout", "Language Garden Studio", () => {
+    this.addRibbonIcon("sprout", "Kaakatu — Language Garden Studio", () => {
       this.activateView();
     });
 
     this.addCommand({
-      id: "open-language-garden-studio",
-      name: "Open Language Garden Studio",
+      id: "open-kaakatu",
+      name: "Open Kaakatu",
       callback: () => this.activateView(),
     });
   }
@@ -23,7 +23,7 @@ export default class LanguageGardenPlugin extends Plugin {
     const { workspace } = this.app;
 
     let leaf: WorkspaceLeaf | null =
-      workspace.getLeavesOfType(VIEW_TYPE_LANGUAGE_GARDEN)[0] ?? null;
+      workspace.getLeavesOfType(VIEW_TYPE_KAAKATU)[0] ?? null;
 
     if (!leaf) {
       leaf = workspace.getRightLeaf(false);
@@ -31,7 +31,7 @@ export default class LanguageGardenPlugin extends Plugin {
 
     if (!leaf) return;
 
-    await leaf.setViewState({ type: VIEW_TYPE_LANGUAGE_GARDEN, active: true });
+    await leaf.setViewState({ type: VIEW_TYPE_KAAKATU, active: true });
     workspace.revealLeaf(leaf);
   }
 

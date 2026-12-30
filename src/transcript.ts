@@ -39,10 +39,7 @@ export async function fetchTranscript(
   // Prefer a manually-created track over auto-generated captions.
   const track = tracks.find((t) => t.kind !== "asr") ?? tracks[0];
 
-  // Try the JSON format first; fall back to XML if the track rejects it.
-  const segments = await fetchTimedTextJson(track.baseUrl);
-  if (segments.length) return segments;
-  return fetchTimedTextXml(track.baseUrl);
+  return fetchTimedText(track.baseUrl);
 }
 
 async function fetchCaptionTracks(videoId: string): Promise<CaptionTrack[]> {
@@ -67,30 +64,50 @@ async function fetchCaptionTracks(videoId: string): Promise<CaptionTrack[]> {
   );
 }
 
-async function fetchTimedTextJson(
-  baseUrl: string
-): Promise<TranscriptSegment[]> {
-  const url = baseUrl.includes("fmt=")
-    ? baseUrl
-    : baseUrl + "&fmt=json3";
-
+/**
+ * Fetch the timed-text track and parse it regardless of whether YouTube
+ * answers with JSON (fmt=json3) or XML (default). We sniff the first char
+ * instead of trusting the fmt param, because YouTube may ignore it.
+ */
+async function fetchTimedText(baseUrl: string): Promise<TranscriptSegment[]> {
+  const url = withFmt(baseUrl, "json3");
   const res = await requestUrl({
     url,
     headers: { "User-Agent": ANDROID_UA },
   });
 
-  const events = (res.json as any)?.events ?? [];
+  const text = res.text ?? "";
+  const trimmed = text.trimStart();
+
+  if (trimmed.startsWith("{")) {
+    return parseJsonTimedText(text);
+  }
+  if (trimmed.startsWith("<")) {
+    return parseXmlTimedText(text);
+  }
+  return [];
+}
+
+/** Replace any existing fmt param with the requested one. */
+function withFmt(baseUrl: string, fmt: string): string {
+  const url = new URL(baseUrl);
+  url.searchParams.set("fmt", fmt);
+  return url.toString();
+}
+
+function parseJsonTimedText(text: string): TranscriptSegment[] {
+  const events = (JSON.parse(text) as any)?.events ?? [];
   const segments: TranscriptSegment[] = [];
 
   for (const ev of events) {
-    const text = (ev.segs ?? [])
+    const line = (ev.segs ?? [])
       .map((s: any) => s.utf8 ?? "")
       .join("")
       .trim();
-    if (!text) continue;
+    if (!line) continue;
 
     segments.push({
-      text,
+      text: line,
       offset: (ev.tStartMs ?? 0) / 1000,
       duration: (ev.dDurationMs ?? 2000) / 1000,
     });
@@ -99,29 +116,18 @@ async function fetchTimedTextJson(
   return segments;
 }
 
-async function fetchTimedTextXml(
-  baseUrl: string
-): Promise<TranscriptSegment[]> {
-  const url = baseUrl.includes("?")
-    ? baseUrl + "&fmt=xml"
-    : baseUrl;
-
-  const res = await requestUrl({
-    url,
-    headers: { "User-Agent": ANDROID_UA },
-  });
-
-  const doc = new DOMParser().parseFromString(res.text, "text/xml");
+function parseXmlTimedText(text: string): TranscriptSegment[] {
+  const doc = new DOMParser().parseFromString(text, "text/xml");
   const nodes = doc.getElementsByTagName("text");
   const segments: TranscriptSegment[] = [];
 
   for (let i = 0; i < nodes.length; i++) {
     const el = nodes[i];
-    const text = (el.textContent ?? "").trim();
-    if (!text) continue;
+    const line = (el.textContent ?? "").trim();
+    if (!line) continue;
 
     segments.push({
-      text,
+      text: line,
       offset: parseFloat(el.getAttribute("start") ?? "0"),
       duration: parseFloat(el.getAttribute("dur") ?? "2"),
     });
