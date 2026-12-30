@@ -64,6 +64,10 @@ export class KaakatuView extends ItemView {
   private videoChannel = "";
   private pendingSeek: number | null = null;
 
+  private isShadowing = false;
+  private shadowingOffset: number | null = null;
+  private shadowTimer: number | null = null;
+
   constructor(leaf: WorkspaceLeaf, private plugin: KaakatuPlugin) {
     super(leaf);
   }
@@ -112,6 +116,7 @@ export class KaakatuView extends ItemView {
 
   async onClose() {
     this.stopTracking();
+    this.stopShadowing();
     if (this.player && typeof this.player.destroy === "function") {
       this.player.destroy();
       this.player = null;
@@ -138,6 +143,7 @@ export class KaakatuView extends ItemView {
    * Used by the URL form and by the obsidian://kaakatu protocol handler.
    */
   public async loadVideoById(id: string, startSeconds?: number) {
+    this.stopShadowing();
     this.pendingSeek = startSeconds ?? null;
 
     this.transcript = [];
@@ -340,12 +346,15 @@ export class KaakatuView extends ItemView {
     setIcon(plantBtn, "sprout");
     plantBtn.addEventListener("click", () => void this.plantSeed());
 
+    const isLooping = this.isShadowing && this.shadowingOffset === seg.offset;
+
     const replayBtn = actions.createEl("button", { cls: "lg-replay-btn" });
     replayBtn.setAttribute("type", "button");
-    replayBtn.setAttribute("aria-label", "Replay this phrase");
-    replayBtn.setAttribute("title", "Replay this phrase");
+    replayBtn.setAttribute("aria-label", isLooping ? "Stop shadowing" : "Shadow this phrase (loop)");
+    replayBtn.setAttribute("title", isLooping ? "Stop shadowing" : "Shadow this phrase (loop)");
     setIcon(replayBtn, "rotate-ccw");
-    replayBtn.addEventListener("click", () => this.replay(seg.offset));
+    if (isLooping) replayBtn.addClass("lg-shadowing-active");
+    replayBtn.addEventListener("click", () => this.toggleShadowing(seg));
 
     const textEl = card.createDiv({ cls: "lg-np-text" });
     // Render through Obsidian's MarkdownRenderer so PinyinPop's
@@ -357,13 +366,51 @@ export class KaakatuView extends ItemView {
     card.createEl("div", { cls: "lg-np-time", text: fmtTime(seg.offset) });
   }
 
-  private replay(offset: number) {
-    if (!this.player) return;
-    if (typeof this.player.seekTo === "function") {
-      this.player.seekTo(offset, true);
+  private toggleShadowing(seg: TranscriptSegment) {
+    if (this.isShadowing && this.shadowingOffset === seg.offset) {
+      this.stopShadowing();
+    } else {
+      this.startShadowing(seg);
     }
-    if (typeof this.player.playVideo === "function") {
-      this.player.playVideo();
+    this.renderNowPlaying();
+  }
+
+  /**
+   * Shadowing loop: seek → play the phrase → pause after (duration + 0.5s) →
+   * 1 s gap → repeat, until stopped. Mirrors lang-garden's
+   * startShadowingItem().
+   */
+  private startShadowing(seg: TranscriptSegment) {
+    this.stopShadowing();
+
+    this.isShadowing = true;
+    this.shadowingOffset = seg.offset;
+
+    const loop = () => {
+      if (!this.isShadowing || this.shadowingOffset !== seg.offset || !this.player) return;
+      if (typeof this.player.seekTo === "function") this.player.seekTo(seg.offset, true);
+      if (typeof this.player.playVideo === "function") this.player.playVideo();
+
+      const playMs = ((seg.duration || 5) + 0.5) * 1000;
+      this.shadowTimer = window.setTimeout(() => {
+        if (!this.isShadowing || this.shadowingOffset !== seg.offset || !this.player) return;
+        if (typeof this.player.pauseVideo === "function") this.player.pauseVideo();
+        this.shadowTimer = window.setTimeout(loop, 1000);
+      }, playMs);
+    };
+
+    loop();
+  }
+
+  private stopShadowing() {
+    this.isShadowing = false;
+    this.shadowingOffset = null;
+    if (this.shadowTimer !== null) {
+      window.clearTimeout(this.shadowTimer);
+      this.shadowTimer = null;
+    }
+    if (this.player && typeof this.player.pauseVideo === "function") {
+      this.player.pauseVideo();
     }
   }
 

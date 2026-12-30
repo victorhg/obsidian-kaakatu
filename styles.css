@@ -132,6 +132,26 @@
   height: 16px;
 }
 
+/* Active shadowing loop: red + spinning arrow. */
+.lg-shadowing-active {
+  background: var(--background-modifier-error);
+  color: var(--text-error);
+}
+
+.lg-shadowing-active:hover {
+  background: var(--background-modifier-error-hover, var(--background-modifier-error));
+  color: var(--text-error);
+}
+
+.lg-shadowing-active svg {
+  animation: lg-spin 1s linear infinite;
+}
+
+@keyframes lg-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 .lg-np-text {
   font-size: 22px;
   line-height: 1.45;

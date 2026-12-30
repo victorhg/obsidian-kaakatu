@@ -49,7 +49,7 @@ See `PRD.md` (product) and `obsidian-plugin-plan.html` (full research/plan).
 - ✅ P0 scaffold (view, ribbon, command)
 - ✅ P1 video player (YouTube IFrame API, responsive 16:9)
 - ✅ P2 transcript fetch + now-playing text tracking
-- ⬜ P3 shadowing loop (replay button seeks+plays, but no auto-loop yet)
+- ✅ P3 shadowing loop (toggleable ↺; seek → play → pause after +0.5s → 1s gap → repeat)
 - ✅ P4 seed harvesting → SR Markdown (+ settings tab, video notes)
 - ⬜ P5 pinyin generation
 - ⬜ P6 cache, TTS audio, BRAT release
