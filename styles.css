@@ -93,6 +93,12 @@
   margin-bottom: 10px;
 }
 
+.lg-np-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .lg-np-label {
   font-size: 11px;
   text-transform: uppercase;

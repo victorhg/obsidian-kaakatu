@@ -1,5 +1,7 @@
-import { ItemView, WorkspaceLeaf, setIcon, MarkdownRenderer } from "obsidian";
-import { fetchTranscript, TranscriptSegment } from "./transcript";
+import { ItemView, WorkspaceLeaf, setIcon, MarkdownRenderer, Notice } from "obsidian";
+import { fetchTranscript, TranscriptSegment, fetchVideoMeta } from "./transcript";
+import { appendSeed, Seed } from "./cards";
+import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_KAAKATU = "kaakatu-view";
 
@@ -57,7 +59,12 @@ export class KaakatuView extends ItemView {
   private activeIndex = -1;
   private pollTimer: number | null = null;
 
-  constructor(leaf: WorkspaceLeaf) {
+  private videoId: string | null = null;
+  private videoTitle = "";
+  private videoChannel = "";
+  private pendingSeek: number | null = null;
+
+  constructor(leaf: WorkspaceLeaf, private plugin: KaakatuPlugin) {
     super(leaf);
   }
 
@@ -123,14 +130,33 @@ export class KaakatuView extends ItemView {
       this.showNotice("Could not extract a video ID from that URL.", "error");
       return;
     }
+    await this.loadVideoById(id);
+  }
+
+  /**
+   * Load a video by id, optionally seeking to startSeconds once ready.
+   * Used by the URL form and by the obsidian://kaakatu protocol handler.
+   */
+  public async loadVideoById(id: string, startSeconds?: number) {
+    this.pendingSeek = startSeconds ?? null;
 
     this.transcript = [];
     this.activeIndex = -1;
     this.renderNowPlaying();
     this.showNotice(`Loading ${id}…`);
 
+    this.videoId = id;
+    this.videoTitle = id;
+    this.videoChannel = "";
+
     await this.ensureYouTubeAPI();
     this.createPlayer(id);
+
+    // Fetch title/author in parallel (best-effort; falls back to the id).
+    void fetchVideoMeta(id).then((meta) => {
+      this.videoTitle = meta.title;
+      this.videoChannel = meta.channel;
+    });
 
     try {
       this.transcript = await fetchTranscript(id);
@@ -195,7 +221,19 @@ export class KaakatuView extends ItemView {
     // videoId lives in the iframe src above, so only events are needed here.
     this.player = new window.YT.Player(iframe, {
       events: {
-        onReady: () => this.startTracking(),
+        onReady: () => {
+          if (this.pendingSeek !== null) {
+            const t = this.pendingSeek;
+            this.pendingSeek = null;
+            if (this.player && typeof this.player.seekTo === "function") {
+              this.player.seekTo(t, true);
+            }
+            if (this.player && typeof this.player.playVideo === "function") {
+              this.player.playVideo();
+            }
+          }
+          this.startTracking();
+        },
         onStateChange: (e: any) => {
           // 1 = playing. Start/stop the tracking poll with playback.
           if (e.data === 1) this.startTracking();
@@ -293,7 +331,16 @@ export class KaakatuView extends ItemView {
     const header = card.createDiv({ cls: "lg-np-header" });
     header.createEl("div", { cls: "lg-np-label", text: "Now playing" });
 
-    const replayBtn = header.createEl("button", { cls: "lg-replay-btn" });
+    const actions = header.createDiv({ cls: "lg-np-actions" });
+
+    const plantBtn = actions.createEl("button", { cls: "lg-replay-btn" });
+    plantBtn.setAttribute("type", "button");
+    plantBtn.setAttribute("aria-label", "Plant this phrase as a flashcard");
+    plantBtn.setAttribute("title", "Plant this phrase as a flashcard");
+    setIcon(plantBtn, "sprout");
+    plantBtn.addEventListener("click", () => void this.plantSeed());
+
+    const replayBtn = actions.createEl("button", { cls: "lg-replay-btn" });
     replayBtn.setAttribute("type", "button");
     replayBtn.setAttribute("aria-label", "Replay this phrase");
     replayBtn.setAttribute("title", "Replay this phrase");
@@ -317,6 +364,38 @@ export class KaakatuView extends ItemView {
     }
     if (typeof this.player.playVideo === "function") {
       this.player.playVideo();
+    }
+  }
+
+  /** Harvest the current phrase as a Spaced Repetition flashcard. */
+  private async plantSeed() {
+    const seg = this.transcript[this.activeIndex];
+    if (!seg || !this.videoId) return;
+
+    const seed: Seed = {
+      phrase: seg.text.replace(/\s+/g, " ").trim(),
+      offset: seg.offset,
+      videoId: this.videoId,
+      videoTitle: this.videoTitle || this.videoId,
+      channel: this.videoChannel || undefined,
+    };
+
+    try {
+      const path = await appendSeed(
+        this.app.vault,
+        this.plugin.settings.notesFolder,
+        seed,
+        {
+          deckTag: this.plugin.settings.deckTag,
+          cardFormat: this.plugin.settings.cardFormat,
+          includeSourceLink: this.plugin.settings.includeSourceLink,
+        }
+      );
+      new Notice(`Kaakatu: planted "${seed.phrase}" → ${path}`);
+    } catch (err) {
+      new Notice(
+        `Kaakatu: failed to plant seed (${err instanceof Error ? err.message : err})`
+      );
     }
   }
 }

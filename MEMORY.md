@@ -31,6 +31,15 @@ See `PRD.md` (product) and `obsidian-plugin-plan.html` (full research/plan).
   XML fallback. Free, no API key. Supadata.ai is the planned paid fallback.
 - **Tracking** (`src/view.ts`): 250 ms poll of `getCurrentTime()`, active
   segment = `time >= offset && time < nextOffset` (same as lang-garden).
+- **Seed storage** (`src/cards.ts`): one note per video
+  `<notesFolder>/<Video Title>.md`. Frontmatter carries `tags` (deck tag),
+  `videoId`, `title`, `url`, `channel`; cards live under `## Flashcards`.
+  Card = phrase + `?`/`::` + `obsidian://kaakatu?v=ID&t=SECONDS` source link.
+- **Deep link** (`src/main.ts`): `registerObsidianProtocolHandler("kaakatu", …)`
+  → `obsidian://kaakatu?v=ID&t=SECONDS` opens the view and seeks (via
+  `loadVideoById` + `pendingSeek` consumed in `onReady`).
+- **Settings** (`src/settings.ts`): deck tag, notes folder, card format,
+  include source link (read the SR plugin's `data.json` for its tag/separators).
 - **Desktop-only** (`isDesktopOnly: true`) for v1.
 - **Tooling:** esbuild (CJS), TypeScript via `tsc -noEmit -skipLibCheck`.
   `main.js` is git-ignored build output.
@@ -40,10 +49,10 @@ See `PRD.md` (product) and `obsidian-plugin-plan.html` (full research/plan).
 - ✅ P0 scaffold (view, ribbon, command)
 - ✅ P1 video player (YouTube IFrame API, responsive 16:9)
 - ✅ P2 transcript fetch + now-playing text tracking
-- ⬜ P3 shadowing loop
-- ⬜ P4 seed harvesting → SR Markdown
+- ⬜ P3 shadowing loop (replay button seeks+plays, but no auto-loop yet)
+- ✅ P4 seed harvesting → SR Markdown (+ settings tab, video notes)
 - ⬜ P5 pinyin generation
-- ⬜ P6 settings, cache, TTS audio, BRAT release
+- ⬜ P6 cache, TTS audio, BRAT release
 
 ## Gotchas
 

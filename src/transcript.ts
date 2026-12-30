@@ -135,3 +135,23 @@ function parseXmlTimedText(text: string): TranscriptSegment[] {
 
   return segments;
 }
+
+export interface VideoMeta {
+  title: string;
+  channel: string;
+}
+
+/** Best-effort video title/author via YouTube oEmbed (free, no API key). */
+export async function fetchVideoMeta(videoId: string): Promise<VideoMeta> {
+  try {
+    const url =
+      "https://www.youtube.com/oembed?url=" +
+      encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`) +
+      "&format=json";
+    const res = await requestUrl({ url });
+    const data = res.json as any;
+    return { title: data.title ?? videoId, channel: data.author_name ?? "" };
+  } catch {
+    return { title: videoId, channel: "" };
+  }
+}
