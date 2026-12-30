@@ -6,9 +6,10 @@
 plugin that turns native YouTube content into personal language practice —
 right inside your vault.
 
-Kaakatu is where real speech takes root. Follow a YouTube video's transcript
-in sync, loop phrases to practice shadowing, and harvest the phrases you want
-to keep as **Spaced Repetition** flashcards.
+Kaakatu is where real speech takes root. Paste a YouTube link, follow the
+transcript in sync, shadow phrases to practice pronunciation, and harvest the
+phrases you want to keep as **Spaced Repetition** flashcards — each one tied
+back to the exact moment it was spoken.
 
 ---
 
@@ -17,26 +18,34 @@ to keep as **Spaced Repetition** flashcards.
 1. **Open the Studio** — run the `Open Kaakatu` command (or click the 🌱
    ribbon icon) to open the side panel.
 2. **Paste a YouTube link** — the video loads with its transcript.
-3. **Follow along** — the current phrase highlights and follows the video in
-   real time, one phrase at a time.
-4. **Shadow** — click ↺ to replay the current phrase and practice your
-   pronunciation.
-5. **Harvest** — select a phrase to turn it into a flashcard.
+3. **Follow along** — the current phrase is shown one at a time and follows
+   the video, translated into your main language.
+4. **Shadow** — click ↺ to loop the current phrase (play → pause → 1s gap →
+   repeat) for pronunciation practice.
+5. **Harvest** — click 🌱 to plant the phrase as a flashcard.
 6. **Review** — the flashcard is scheduled by the
    [Spaced Repetition](https://github.com/st3v3nmw/obsidian-spaced-repetition)
-   plugin and reviewed like any other card.
+   plugin; its answer links straight back to the source moment.
 
 ## Features
 
 - 📺 **Embedded video player** — YouTube inside Obsidian, no tab switching.
-- 🎯 **Synchronized transcript** — the spoken line follows the video in sync.
-- 🔁 **Shadowing loop** — replay a phrase instantly.
-- 🀄 **Chinese hover dictionary** — works with
-  [PinyinPop](https://github.com/WooP18/Zhongwen-Vault) for tone-colored pinyin
-  and CC-CEDICT definitions while you read.
+- 🎯 **Synchronized transcript** — one phrase at a time, following playback.
+- 🔁 **Shadowing loop** — toggleable phrase loop with a 1-second gap.
+- 🌐 **Translation** — target-language phrases are translated into your main
+  language, shown inline and written into card answers.
+- 🏷️ **Target-language detection** — each seed note is tagged with the language
+  it came from, so you can learn several languages in parallel.
+- 🔗 **Deep links** — `obsidian://kaakatu?v=…&t=…` opens the Studio at the exact
+  timestamp; harvested cards link back to their source moment.
 - 🧠 **Spaced Repetition** — harvested phrases become flashcards in the
   [Spaced Repetition](https://github.com/st3v3nmw/obsidian-spaced-repetition)
   plugin (SM-2 / FSRS).
+- 🀄 **Chinese hover dictionary** — works with
+  [PinyinPop](https://github.com/WooP18/Zhongwen-Vault) for tone-colored pinyin
+  and CC-CEDICT definitions while you read.
+- 🤖 **AI configuration** — bring your own OpenAI / DeepSeek / Claude / local
+  model for translation, grammar explanations, and (soon) story generation.
 
 ## Designed to compose
 
@@ -45,14 +54,68 @@ existing plugins own their domain:
 
 | Concern | Owner |
 |---|---|
-| Video, transcript, shadowing, harvesting | **Kaakatu** |
+| Video, transcript, shadowing, harvesting, translation | **Kaakatu** |
 | Hover dictionary (editor & reading view) | **PinyinPop** |
 | Scheduling, review UI, stats | **Spaced Repetition** |
+| AI text generation | **Your key** (OpenAI / DeepSeek / Claude / local) |
 | Storage | **Your vault** (Markdown files) |
+
+## How seeds are stored
+
+Each video gets **one note** in your configured folder. Harvested phrases are
+appended as flashcards in the Spaced Repetition plugin's Markdown syntax:
+
+```markdown
+---
+tags:
+  - flashcards
+videoId: "3Fyj49uxQgM"
+title: "Chinese Vlog"
+targetLanguage: "Chinese"
+url: "https://youtu.be/3Fyj49uxQgM"
+---
+
+# Chinese Vlog
+
+## Flashcards
+
+你好吗？
+?
+How are you?
+[▶ 0:42](obsidian://kaakatu?v=3Fyj49uxQgM&t=42)
+```
+
+## Settings
+
+| Setting | Default | Description |
+|---|---|---|
+| Main language | English | Translation target for inline display + card answers |
+| Deck tag | `#flashcards` | Tag that marks a note for the Spaced Repetition plugin |
+| Seed tags | *(empty)* | Extra hashtags applied to every seed note |
+| Notes folder | `Kaakatu` | Where video notes are stored |
+| Card format | Multi-line | `phrase / ? / answer` or `phrase::answer` |
+| Include source link | On | Append the timestamped deep link to the answer |
+| **AI → Provider / Key / Model** | OpenAI | Provider, key (stored in the keychain), and model |
+| **AI → feature toggles** | Off | Use AI for translation, grammar, story |
+
+## AI configuration
+
+Kaakatu can use your own AI provider for enhanced features. In
+*Settings → Kaakatu → AI*:
+
+1. Pick a **provider**: OpenAI, DeepSeek, Anthropic (Claude), or a local
+   OpenAI-compatible server (Ollama / LM Studio).
+2. Paste your **API key** — it's stored in the system keychain, never in
+   `data.json`.
+3. Optionally override the **base URL** and **model**.
+4. Click **Test connection** to verify the setup.
+
+Requests go through Obsidian's network layer and stay on your machine — no
+third-party server, no telemetry.
 
 ## Installation
 
-> Desktop only, Obsidian 1.4.0+.
+> Desktop only, Obsidian 1.13.0+.
 
 ### Manual (from source)
 
@@ -79,3 +142,8 @@ npm run deploy    # build + copy into your dev vault
 ## Author
 
 Created by [Victor Hugo Germano](https://github.com/victorhg).
+
+## License
+
+[MIT + NO CLAUDE License (MITNC-1.0)](https://mitnc.net/license)
+([LICENSE](./LICENSE))
