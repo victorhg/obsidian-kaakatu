@@ -1,10 +1,12 @@
 import {
   App,
+  Notice,
   PluginSettingTab,
   SettingPage,
   SettingDefinitionItem,
 } from "obsidian";
 import type KaakatuPlugin from "./main";
+import { chatCompletion } from "./ai";
 
 export type CardFormat = "multi-line" | "single-line";
 
@@ -21,6 +23,14 @@ export interface KaakatuSettings {
   cardFormat: CardFormat;
   /** Append a timestamped link back to the source video on the card's back. */
   includeSourceLink: boolean;
+
+  // ── AI configuration ────────────────────────────────────────────
+  aiProvider: string;
+  aiBaseUrl: string;
+  aiModel: string;
+  aiTranslate: boolean;
+  aiGrammar: boolean;
+  aiStory: boolean;
 }
 
 export const DEFAULT_SETTINGS: KaakatuSettings = {
@@ -30,6 +40,13 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   notesFolder: "Kaakatu",
   cardFormat: "multi-line",
   includeSourceLink: true,
+
+  aiProvider: "openai",
+  aiBaseUrl: "",
+  aiModel: "",
+  aiTranslate: false,
+  aiGrammar: false,
+  aiStory: false,
 };
 
 const LANGUAGES: Record<string, string> = {
@@ -48,6 +65,13 @@ const LANGUAGES: Record<string, string> = {
   nl: "Dutch",
   ru: "Russian",
   ar: "Arabic",
+};
+
+const PROVIDERS: Record<string, string> = {
+  openai: "OpenAI",
+  deepseek: "DeepSeek",
+  anthropic: "Anthropic (Claude)",
+  local: "Local (Ollama / LM Studio)",
 };
 
 export class KaakatuSettingTab extends PluginSettingTab {
@@ -101,6 +125,62 @@ export class KaakatuSettingTab extends PluginSettingTab {
         desc: "Append a timestamped link back to the source video on the card's back.",
         control: { type: "toggle", key: "includeSourceLink" },
       },
+
+      // ── AI ────────────────────────────────────────────────────────
+      {
+        type: "group",
+        heading: "AI",
+        items: [
+          {
+            name: "Provider",
+            desc: "Which AI service to use for translation, grammar, and story generation.",
+            control: { type: "dropdown", key: "aiProvider", options: PROVIDERS },
+          },
+          {
+            name: "API key",
+            desc: "Stored in the system keychain (never written to data.json). Leave blank to disable AI features.",
+            render: (setting) => {
+              setting.addText((text) => {
+                text.inputEl.type = "password";
+                text.setPlaceholder("sk-…");
+                text.setValue(this.plugin.getApiKey());
+                text.onChange((value) => this.plugin.setApiKey(value.trim()));
+              });
+            },
+          },
+          {
+            name: "Base URL",
+            desc: "Optional. Overrides the provider's default endpoint (e.g. a self-hosted gateway).",
+            control: { type: "text", key: "aiBaseUrl", placeholder: "" },
+          },
+          {
+            name: "Model",
+            desc: "Optional. Overrides the provider's default model.",
+            control: { type: "text", key: "aiModel", placeholder: "" },
+          },
+          {
+            name: "Use AI for translation",
+            desc: "Replace the free Google translation with the AI provider.",
+            control: { type: "toggle", key: "aiTranslate" },
+          },
+          {
+            name: "Use AI for grammar explanations",
+            desc: "Explain the grammar of a harvested phrase.",
+            control: { type: "toggle", key: "aiGrammar" },
+          },
+          {
+            name: "Use AI for story generation",
+            desc: "Generate level-constrained stories (Story feature).",
+            control: { type: "toggle", key: "aiStory" },
+          },
+          {
+            name: "Test connection",
+            desc: "Send a short message to the configured model to verify the setup.",
+            action: () => void this.testConnection(),
+          },
+        ],
+      },
+
       {
         type: "page",
         name: "About",
@@ -116,6 +196,27 @@ export class KaakatuSettingTab extends PluginSettingTab {
   async setControlValue(key: string, value: unknown): Promise<void> {
     (this.plugin.settings as unknown as Record<string, unknown>)[key] = value;
     await this.plugin.saveSettings();
+  }
+
+  private async testConnection() {
+    const provider = this.plugin.settings.aiProvider;
+    if (!this.plugin.getApiKey() && provider !== "local") {
+      new Notice("Kaakatu: set an API key first.");
+      return;
+    }
+
+    new Notice("Kaakatu: testing AI connection…");
+    try {
+      const reply = await chatCompletion(
+        [{ role: "user", content: "Reply with exactly the word: ok" }],
+        this.plugin.resolveAi()
+      );
+      new Notice(`Kaakatu: AI connected — "${reply}"`);
+    } catch (err) {
+      new Notice(
+        `Kaakatu: AI error — ${err instanceof Error ? err.message : err}`
+      );
+    }
   }
 }
 
@@ -152,6 +253,7 @@ class AboutPage extends SettingPage {
       "Translation into your main language",
       "Target-language detection per video",
       "PinyinPop integration for Chinese hover definitions",
+      "AI configuration (OpenAI / DeepSeek / Claude / local)",
     ]) {
       features.createEl("li", { text: f });
     }

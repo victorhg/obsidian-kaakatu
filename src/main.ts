@@ -5,6 +5,7 @@ import {
   DEFAULT_SETTINGS,
   KaakatuSettingTab,
 } from "./settings";
+import { AiConfig, resolveAiConfig } from "./ai";
 
 export default class KaakatuPlugin extends Plugin {
   settings: KaakatuSettings;
@@ -51,6 +52,23 @@ export default class KaakatuPlugin extends Plugin {
 
   async saveSettings() {
     await this.saveData(this.settings);
+  }
+
+  getApiKey(): string {
+    return this.app.secretStorage.getSecret("kaakatu-api-key") ?? "";
+  }
+
+  setApiKey(key: string): void {
+    this.app.secretStorage.setSecret("kaakatu-api-key", key);
+  }
+
+  resolveAi(): AiConfig {
+    return resolveAiConfig(
+      this.settings.aiProvider,
+      this.settings.aiBaseUrl,
+      this.settings.aiModel,
+      this.getApiKey()
+    );
   }
 
   async activateView(): Promise<KaakatuView | null> {

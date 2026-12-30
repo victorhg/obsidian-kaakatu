@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaakatu Plugin — Future Features Analysis</title>
+<style>
+  :root {
+    --bg: #faf9f6; --surface: #ffffff; --ink: #1f2933; --muted: #5b6470;
+    --line: #e6e2d9; --accent: #2f6b4f; --accent-2: #4a8f6b; --accent-soft: #eaf3ee;
+    --gold: #b98a2e; --gold-soft: #faf3e3; --blue: #2c5f8a; --blue-soft: #eaf1f7;
+    --danger: #b0413e; --danger-soft: #fbeceb;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); line-height:1.6; font-size:16px; }
+  header.hero { background:linear-gradient(160deg,#24483a 0%,#2f6b4f 60%,#3d7a58 100%); color:#f4f7f5; padding:72px 24px 64px; text-align:center; }
+  header.hero .kicker { text-transform:uppercase; letter-spacing:.18em; font-size:12px; font-weight:700; color:#b9d8c6; margin-bottom:14px; }
+  header.hero h1 { font-size:clamp(28px,5vw,46px); line-height:1.15; margin:0 0 16px; font-weight:800; letter-spacing:-.02em; }
+  header.hero p.sub { max-width:760px; margin:0 auto; font-size:18px; color:#dbe8e0; }
+  .hero-badges { margin-top:26px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .hero-badges span { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); border-radius:999px; padding:6px 14px; font-size:13px; font-weight:600; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+  nav.toc { position:sticky; top:0; z-index:50; background:rgba(250,249,246,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  nav.toc .wrap { display:flex; gap:4px; overflow-x:auto; padding:10px 0; scrollbar-width:thin; }
+  nav.toc a { white-space:nowrap; text-decoration:none; color:var(--muted); font-size:13px; font-weight:600; padding:6px 12px; border-radius:8px; }
+  nav.toc a:hover { background:var(--accent-soft); color:var(--accent); }
+  main { padding:48px 0 96px; }
+  section { margin-bottom:56px; }
+  section > h2 { font-size:26px; letter-spacing:-.01em; margin:0 0 8px; color:#16301f; display:flex; align-items:center; gap:12px; }
+  section > h2 .num { flex:none; width:34px; height:34px; border-radius:10px; background:var(--accent); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:16px; font-weight:800; }
+  section > h2 + p.lead { color:var(--muted); font-size:17px; margin-top:2px; }
+  h3 { font-size:19px; margin:32px 0 10px; color:#1d3a2c; }
+  h4 { font-size:16px; margin:22px 0 8px; }
+  p { margin:0 0 14px; }
+  a { color:var(--accent-2); }
+  ul,ol { margin:0 0 16px; padding-left:22px; }
+  li { margin-bottom:6px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:22px 24px; margin:18px 0; box-shadow:0 1px 2px rgba(20,30,25,.04); }
+  .card h4 { margin-top:0; }
+  table { width:100%; border-collapse:collapse; margin:16px 0 22px; font-size:14px; background:var(--surface); border-radius:12px; overflow:hidden; box-shadow:0 0 0 1px var(--line); }
+  th,td { text-align:left; padding:11px 14px; vertical-align:top; border-bottom:1px solid var(--line); }
+  th { background:#f0ede6; font-weight:700; color:#24313a; font-size:13px; }
+  tr:last-child td { border-bottom:none; }
+  td code, th code { background:var(--code-bg,#f4f2ec); padding:1px 6px; border-radius:5px; font-family:var(--mono); font-size:12.5px; }
+  code { font-family:var(--mono); font-size:.88em; background:#f4f2ec; padding:1px 6px; border-radius:5px; }
+  .callout { border-radius:12px; padding:14px 18px; margin:16px 0; font-size:15px; border-left:4px solid; }
+  .callout.info { background:var(--accent-soft); border-color:var(--accent); }
+  .callout.ai { background:var(--blue-soft); border-color:var(--blue); }
+  .callout.warn { background:var(--gold-soft); border-color:var(--gold); }
+  .callout .ttl { font-weight:800; display:block; margin-bottom:4px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+  @media (max-width:760px){ .grid2,.grid3{ grid-template-columns:1fr; } header.hero{ padding:48px 18px 40px; } }
+  .pill { display:inline-block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; border-radius:6px; padding:2px 8px; }
+  .pill.high { background:#d9f0e1; color:#1d6b3c; }
+  .pill.med { background:var(--gold-soft); color:#8a6516; }
+  .pill.low { background:#eef0f2; color:#5b6470; }
+  .src-list { font-size:13.5px; color:var(--muted); }
+  .src-list li { margin-bottom:8px; }
+  footer { border-top:1px solid var(--line); padding:28px 0 60px; color:var(--muted); font-size:13.5px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="kicker">Research &amp; Product Analysis</div>
+  <h1>Kaakatu Plugin — Future Features</h1>
+  <p class="sub">A deep analysis of how LingQ, Ka'aKatu, Language Reactor, Migaku, Readlang, Glossika, and AI tutors can inform the next evolution of the Kaakatu Obsidian plugin.</p>
+  <div class="hero-badges">
+    <span>🤖 AI Configuration</span>
+    <span>📖 Story Feature</span>
+    <span>🌐 Multi-source Import</span>
+    <span>🔊 Audio &amp; TTS</span>
+    <span>📈 Insights</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#summary">1 · Summary</a>
+    <a href="#state">2 · Current State</a>
+    <a href="#landscape">3 · Competitive Landscape</a>
+    <a href="#patterns">4 · Patterns to Steal</a>
+    <a href="#opportunities">5 · Feature Opportunities</a>
+    <a href="#ai">6 · AI Configuration</a>
+    <a href="#story">7 · Story Feature</a>
+    <a href="#roadmap">8 · Roadmap</a>
+    <a href="#risks">9 · Risks &amp; Decisions</a>
+    <a href="#sources">10 · Sources</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="summary">
+  <h2><span class="num">1</span>Executive Summary</h2>
+  <p class="lead">The plugin has nailed the core loop. The next horizon is <strong>breadth of input, AI augmentation, and audio</strong>.</p>
+  <div class="card">
+    <p>Kaakatu already delivers the hardest 20% — video + synced transcript + shadowing + harvest-into-SRS with translation and deep-links. The competitive landscape points to a clear growth path along <strong>five axes</strong>:</p>
+    <ol>
+      <li><strong>Ingestion breadth</strong> — LingQ's defining feature is "import <em>anything</em>"; Kaakatu is YouTube-only today.</li>
+      <li><strong>Word-level tracking</strong> — LingQ's blue/yellow/known-word highlighting across <em>all</em> content is the retention moat the plugin lacks.</li>
+      <li><strong>Audio &amp; TTS</strong> — audio-first cards and native-sentence audio (Glossika, Migaku, Kaakatu Pro) transform SRS recall.</li>
+      <li><strong>AI augmentation</strong> — grammar explanation, story generation, AI tutor, and smart difficulty (Langua, SparkAI, Kaakatu's own Pro) are now table-stakes.</li>
+      <li><strong>Reading &amp; structure</strong> — sentence mode, dual-language, and a <em>Story</em> feature bridge the gap between "watch" and "read".</li>
+    </ol>
+    <p>The two suggested features — <strong>AI Configuration</strong> and <strong>Story</strong> — are the highest-leverage first moves, and both are detailed in §6 and §7.</p>
+  </div>
+  <div class="grid3">
+    <div class="card"><h4>🎯 Closest gap</h4><p>Word-level "known/unknown" tracking across content (LingQ's core). Kaakatu tracks <em>phrases</em>, not <em>words</em>.</p></div>
+    <div class="card"><h4>🤖 Biggest unlock</h4><p>AI config (bring-your-own-key) that powers translation, grammar, story, and tutor features — all local, no server.</p></div>
+    <div class="card"><h4>🔊 Most transformative</h4><p>Audio: native-sentence audio on cards + TTS fallback, turning flashcards into listening practice.</p></div>
+  </div>
+</section>
+
+<section id="state">
+  <h2><span class="num">2</span>Current State (recap)</h2>
+  <p class="lead">What the plugin already ships, so we know the foundation.</p>
+  <table>
+    <tr><th>Capability</th><th>Status</th><th>Notes</th></tr>
+    <tr><td>Video player (YouTube IFrame API)</td><td>✅</td><td>Manual iframe + <code>sendMessage</code> patch for Electron <code>app://</code></td></tr>
+    <tr><td>Synchronized transcript (one phrase)</td><td>✅</td><td>InnerTube captions, JSON3/XML, active-segment tracking</td></tr>
+    <tr><td>Shadowing loop</td><td>✅</td><td>seek → play → pause (+0.5s) → 1s gap → repeat</td></tr>
+    <tr><td>Seed harvesting → SR flashcards</td><td>✅</td><td>One note/video, <code>::</code>/<code>?</code> syntax, <code>#flashcards</code> tag</td></tr>
+    <tr><td>Translation (Google free) + inline</td><td>✅</td><td>Target → main language, shown inline + in card answers</td></tr>
+    <tr><td>Target-language detection</td><td>✅</td><td><code>targetLanguage</code> frontmatter per video</td></tr>
+    <tr><td>Deep-linking (<code>obsidian://kaakatu</code>)</td><td>✅</td><td>Timestamped links jump back to the exact moment</td></tr>
+    <tr><td>Settings + About page</td><td>✅</td><td>Declarative <code>getSettingDefinitions()</code> (1.13+)</td></tr>
+    <tr><td>PinyinPop integration</td><td>✅</td><td>Via MarkdownRenderer (hover dictionary)</td></tr>
+  </table>
+  <div class="callout info"><span class="ttl">Foundation is solid</span>The plugin is already feature-complete for a single workflow. Every future feature below builds on the existing transcript → seed → SRS pipeline, so effort is incremental, not greenfield.</div>
+</section>
+
+<section id="landscape">
+  <h2><span class="num">3</span>Competitive Landscape</h2>
+  <p class="lead">What the best-in-class tools do, and what we can borrow.</p>
+  <table>
+    <tr><th>Product</th><th>Core model</th><th>Signature features</th><th>What to borrow</th></tr>
+    <tr><td><strong>LingQ</strong></td><td>Immersion + import-anything</td><td>Import Netflix/YouTube/ebooks/articles; word-tracking (blue=new, yellow=saved, plain=known); Reader (read+listen+tap); Mini Stories; SRS</td><td>Multi-source import; word-level known/unknown state across all content; "Reader" mode</td></tr>
+    <tr><td><strong>Language Reactor</strong></td><td>Browser extension overlay</td><td>Dual subtitles, click-any-word dictionary, one-key rewind, auto-pause per line, saved phrases</td><td>Dual-language display; auto-pause per line; rewind hotkey</td></tr>
+    <tr><td><strong>Migaku</strong></td><td>Video → sentence cards</td><td>Clickable subtitles; one-click sentence cards (word + sentence + audio + screenshot); dictionary; flashcard app</td><td>Sentence cards with audio + image context</td></tr>
+    <tr><td><strong>Readlang</strong></td><td>Web reader → flashcards</td><td>Click-to-translate web reader; flashcards; reading-first</td><td>Reading as first-class (not just video)</td></tr>
+    <tr><td><strong>Glossika</strong></td><td>Sentence-based speaking</td><td>Sentence audio lessons, speaking practice, offline, 64 languages</td><td>Native-sentence audio as the atomic unit</td></tr>
+    <tr><td><strong>Ka'aKatu (web)</strong></td><td>Video → phrase garden</td><td>Build-a-Story (level-constrained AI stories); TTS voice mining; AI grammar breakdowns; Anki/Markdown export; level tests (HSK/JLPT/TOPIK/CEFR); AI insights; community sharing; knowledge islands</td><td>Story feature, TTS, AI insights, level tests, exports — already validated on the web app</td></tr>
+    <tr><td><strong>AI tutors</strong> (Langua, Speak, SparkAI, Pi)</td><td>AI conversation + feedback</td><td>AI conversation partner; real-time grammar feedback; pronunciation analysis; adaptive difficulty; AI-generated stories/flashcards</td><td>AI tutor, grammar explanation, adaptive difficulty, pronunciation feedback</td></tr>
+  </table>
+</section>
+
+<section id="patterns">
+  <h2><span class="num">4</span>Five Patterns Worth Stealing</h2>
+  <div class="card">
+    <h4>1. Import anything (LingQ)</h4>
+    <p>LingQ's moat is that <em>any</em> content becomes a lesson: YouTube, Netflix, podcasts, ebooks, web articles, PDFs. The plugin is currently YouTube-only. Adding even <strong>one</strong> more source (web articles or plain-text/paste) opens a huge surface. Technical: Obsidian already has the content as notes — the "import" can be <em>reading an existing note</em> through the same hover/harvest pipeline.</p>
+  </div>
+  <div class="card">
+    <h4>2. Word-level known/unknown tracking (LingQ)</h4>
+    <p>LingQ colors every word: <em>blue</em> (never seen), <em>yellow</em> (saved/learning), <em>plain</em> (known). This runs <em>across all content</em>. Kaakatu tracks phrases but has no notion of "I already know this word". Implementing a per-target-language known-word index (a note or JSON in <code>.obsidian</code>) lets the transcript highlight unknown words — the single highest-retention feature we're missing.</p>
+  </div>
+  <div class="card">
+    <h4>3. Dual-language + sentence mode (Language Reactor)</h4>
+    <p>Show target + translation simultaneously; hide one track to make it a listening test; auto-pause after each line. Kaakatu's "now playing" single-phrase view is already sentence-mode; adding a <em>toggle to hide the translation</em> (comprehension check) and a <em>full-transcript dual-column</em> view are natural extensions.</p>
+  </div>
+  <div class="card">
+    <h4>4. Sentence cards with audio + context (Migaku)</h4>
+    <p>Migaku's card captures <em>word + sentence + native audio + screenshot</em> in one click. Our cards already have phrase + translation + deep-link; adding <strong>native audio</strong> (clipped from the video, or TTS) and <strong>sentence context</strong> would make them far more effective for listening recall.</p>
+  </div>
+  <div class="card">
+    <h4>5. AI as a coach, not a dictionary (Langua / SparkAI)</h4>
+    <p>The winning AI features are <em>conversation, real-time feedback, grammar explanation, and adaptive difficulty</em> — not just translation. For an Obsidian plugin, the highest-value AI uses are: <strong>grammar/usage explanation</strong> for a harvested phrase, <strong>level-constrained story generation</strong>, and <strong>difficulty grading</strong> of content. These all run on a single "AI config" with a user's own key.</p>
+  </div>
+</section>
+
+<section id="opportunities">
+  <h2><span class="num">5</span>Feature Opportunities (organized)</h2>
+  <p class="lead">A full menu, grouped by pillar. Impact = learner value; Effort = implementation cost.</p>
+
+  <div class="card">
+    <h4>🌐 Pillar A — Content &amp; ingestion</h4>
+    <ul>
+      <li><strong>Read any note</strong> — run an existing note (article, book excerpt, pasted text) through the same hover/harvest pipeline. <span class="pill high">high impact</span> <span class="pill low">low effort</span></li>
+      <li>Podcast/audio import (with Whisper transcription). <span class="pill med">med</span></li>
+      <li>Netflix/other subtitles (Language Reactor-style). <span class="pill med">med</span></li>
+      <li>Web article import via URL. <span class="pill med">med</span></li>
+      <li>Ebook / PDF ingestion. <span class="pill low">low impact</span> <span class="pill high">high effort</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>📖 Pillar B — Reading &amp; comprehension</h4>
+    <ul>
+      <li><strong>Word-level known/unknown highlighting</strong> (LingQ's blue/yellow/plain). <span class="pill high">high</span> <span class="pill med">med</span></li>
+      <li>Full-transcript list view (vs. one-phrase), with dual-language columns. <span class="pill high">high</span> <span class="pill med">med</span></li>
+      <li>Translation toggle → hide it for a comprehension check. <span class="pill med">med</span> <span class="pill low">low</span></li>
+      <li>Sentence mode with auto-pause + rewind hotkey (Language Reactor). <span class="pill med">med</span> <span class="pill low">low</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>🧠 Pillar C — SRS &amp; retention</h4>
+    <ul>
+      <li><strong>Audio cards</strong> — native-sentence audio (video clip) or TTS on the answer. <span class="pill high">high</span> <span class="pill med">med</span></li>
+      <li>Cloze cards (fill-in-the-blank) generated from phrases. <span class="pill med">med</span></li>
+      <li>Sentence context on cards (the full line, not just the phrase). <span class="pill med">med</span> <span class="pill low">low</span></li>
+      <li>FSRS support via the SR plugin (already handled by SR — no work). <span class="pill high">high</span> <span class="pill low">low</span></li>
+      <li>Bidirectional cards (recognition + production). <span class="pill med">med</span> <span class="pill low">low</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>🔊 Pillar D — Audio &amp; TTS</h4>
+    <ul>
+      <li><strong>TTS voice mining</strong> — generate clean audio for any phrase (Edge-TTS free, or OpenAI/ElevenLabs via AI config). <span class="pill high">high</span> <span class="pill med">med</span></li>
+      <li>Audio playlists of harvested phrases (commute listening). <span class="pill med">med</span> <span class="pill med">med</span></li>
+      <li>Video-clip extraction for native audio (ffmpeg + yt-dlp). <span class="pill med">med</span> <span class="pill high">high</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>🤖 Pillar E — AI augmentation (see §6)</h4>
+    <ul>
+      <li><strong>AI Configuration</strong> — provider (OpenAI / DeepSeek / Claude / local), key, model. <span class="pill high">high</span> <span class="pill med">med</span></li>
+      <li>Grammar / usage explanation for any phrase. <span class="pill high">high</span> <span class="pill low">low</span></li>
+      <li>Better translation + tone/register notes. <span class="pill med">med</span> <span class="pill low">low</span></li>
+      <li>Difficulty grading of content (align to HSK/JLPT/CEFR). <span class="pill med">med</span> <span class="pill med">med</span></li>
+      <li>AI tutor / conversation in a note or modal. <span class="pill med">med</span> <span class="pill high">high</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>📚 Pillar F — Story feature (see §7)</h4>
+    <ul>
+      <li><strong>Level-constrained story generation</strong> (brought from Kaakatu). <span class="pill high">high</span> <span class="pill med">med</span></li>
+      <li>Hover words + harvest phrases from the story (reuse existing pipeline). <span class="pill high">high</span> <span class="pill low">low</span></li>
+      <li>Story bank with line-by-line translation. <span class="pill med">med</span> <span class="pill med">med</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>🤝 Pillar G — Sharing &amp; structure (from Kaakatu web)</h4>
+    <ul>
+      <li>Export decks (Anki <code>.apkg</code>, CSV, Markdown). <span class="pill med">med</span> <span class="pill med">med</span></li>
+      <li>Shareable "knowledge islands" (publish a themed deck, others fork it). <span class="pill med">med</span> <span class="pill high">high</span></li>
+      <li>Level placement tests (HSK/JLPT/TOPIK/CEFR). <span class="pill low">low impact</span> <span class="pill high">high</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4>📈 Pillar H — Insights &amp; analytics</h4>
+    <ul>
+      <li>Known-word count &amp; coverage % of a video before watching. <span class="pill high">high</span> <span class="pill med">med</span></li>
+      <li>Recall / lapse stats (from SR review events). <span class="pill med">med</span> <span class="pill low">low</span></li>
+      <li>Daily review streak (Kaakatu's "watering streak"). <span class="pill med">med</span> <span class="pill low">low</span></li>
+    </ul>
+  </div>
+</section>
+
+<section id="ai">
+  <h2><span class="num">6</span>Deep-dive: AI Configuration</h2>
+  <p class="lead">The backbone that unlocks translation-upgrade, grammar, story, and tutor features — with the user's own keys, keeping everything local.</p>
+
+  <h3>6.1 Why this is the right abstraction</h3>
+  <p>Kaakatu is a <em>local</em> plugin — no server, no accounts. The clean way to add AI is a <strong>provider abstraction</strong>: the user pastes an API key (OpenAI, DeepSeek, Anthropic/Claude, or a local Ollama/LM-Studio endpoint) in settings, and every AI feature routes through it. This matches the plugin's "compose, don't rebuild" ethos and avoids Kaakatu having to pay for or store anyone's usage.</p>
+
+  <h3>6.2 Settings design</h3>
+  <table>
+    <tr><th>Setting</th><th>Type</th><th>Notes</th></tr>
+    <tr><td>Provider</td><td>dropdown</td><td>OpenAI · DeepSeek · Anthropic (Claude) · Google (Gemini) · Local (OpenAI-compatible, e.g. Ollama/LM Studio)</td></tr>
+    <tr><td>API key</td><td>text (secret)</td><td>Stored via <code>SecretStorage</code> or <code>data.json</code> (with a clear warning); Obsidian 1.13+ has <code>SettingSecretControl</code></td></tr>
+    <tr><td>Base URL</td><td>text</td><td>For DeepSeek/self-hosted/OpenAI-compatible endpoints (<code>https://api.deepseek.com</code>, <code>http://localhost:11434/v1</code>)</td></tr>
+    <tr><td>Model</td><td>text/dropdown</td><td>e.g. <code>gpt-4o-mini</code>, <code>deepseek-chat</code>, <code>claude-3-5-haiku</code>, <code>llama3.2</code></td></tr>
+    <tr><td>Feature toggles</td><td>toggles</td><td>Use AI for: translation (replaces Google free), grammar explanation, story generation, difficulty grading</td></tr>
+    <tr><td>Story defaults</td><td>—</td><td>Level (HSK/JLPT/TOPIK/CEFR band), length, topic — see §7</td></tr>
+  </table>
+
+  <h3>6.3 Features the config unlocks</h3>
+  <ul>
+    <li><strong>Grammar / usage explanation</strong> — for any harvested phrase, "Explain this grammar" returns a breakdown with tone/register, written into the card answer or a callout. <span class="pill high">high value</span></li>
+    <li><strong>Translation upgrade</strong> — AI translation is context-aware and can include tone, register, and literal vs. natural glosses (vs. the current free Google endpoint). Falls back to Google when no key is set.</li>
+    <li><strong>Smart cloze</strong> — AI picks the salient word(s) to cloze in a sentence for a fill-in-the-blank card.</li>
+    <li><strong>Difficulty grading</strong> — classify a video/phrase against HSK/JLPT/TOPIK/CEFR bands; tag the note and filter content.</li>
+    <li><strong>AI tutor</strong> — a modal conversation in the target language with corrections (highest effort, defer).</li>
+    <li><strong>Voice assistant / speech</strong> — combine a text model + TTS (ElevenLabs/OpenAI TTS/Edge) for a spoken AI conversation partner. This is the "voice assistants" part of the suggestion; it's the biggest lift, so it should land after the text features.</li>
+  </ul>
+
+  <div class="callout ai"><span class="ttl">Implementation note</span>All providers (OpenAI, DeepSeek, Anthropic, local) expose an OpenAI-style <code>/v1/chat/completions</code> endpoint (Anthropic needs a small adapter, or use its native Messages API). A single <code>chatCompletion(messages, opts)</code> function with a per-provider config object covers all of them. Requests go through Obsidian's <code>requestUrl</code> (bypasses CORS). Keys stay on the user's machine.</div>
+
+  <div class="callout warn"><span class="ttl">Privacy &amp; cost</span>Keys are the user's own → zero server cost for us, full transparency for them. Mitigate surprise spend with a per-feature "confirm before AI call" notice and a usage hint. Store keys in <code>SecretStorage</code> (Obsidian 1.13.2+) rather than plain <code>data.json</code>.</div>
+</section>
+
+<section id="story">
+  <h2><span class="num">7</span>Deep-dive: Story Feature</h2>
+  <p class="lead">Bringing Kaakatu's "Build a Story" into Obsidian — level-constrained stories that reuse the exact harvest pipeline we already have.</p>
+
+  <h3>7.1 What it is (from Kaakatu)</h3>
+  <p>Kaakatu's <em>Build a Story</em> generates a <strong>level-constrained story</strong> (HSK/JLPT/TOPIK/CEFR) in the target language. You <em>hover words for translations</em>, <em>harvest phrases into a germinating bed</em>, and read <em>line-by-line translations</em>. Each story persists to a "My Stories" seed bank (with content + translation + pinyin stored once). It's the reading counterpart to the video flow — pure text, no video needed.</p>
+
+  <h3>7.2 How it maps to the plugin</h3>
+  <div class="flow" style="display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:18px 0;">
+    <div class="step" style="flex:1 1 160px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;font-size:13.5px;font-weight:600;"><span style="display:block;width:22px;height:22px;margin:0 auto 8px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:12px;line-height:22px;">1</span>Pick level + topic</div>
+    <div style="align-self:center;color:var(--muted);font-size:20px;">→</div>
+    <div class="step" style="flex:1 1 160px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;font-size:13.5px;font-weight:600;"><span style="display:block;width:22px;height:22px;margin:0 auto 8px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:12px;line-height:22px;">2</span>AI generates a story</div>
+    <div style="align-self:center;color:var(--muted);font-size:20px;">→</div>
+    <div class="step" style="flex:1 1 160px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;font-size:13.5px;font-weight:600;"><span style="display:block;width:22px;height:22px;margin:0 auto 8px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:12px;line-height:22px;">3</span>Hover + harvest phrases</div>
+    <div style="align-self:center;color:var(--muted);font-size:20px;">→</div>
+    <div class="step" style="flex:1 1 160px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;font-size:13.5px;font-weight:600;"><span style="display:block;width:22px;height:22px;margin:0 auto 8px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:12px;line-height:22px;">4</span>→ SR flashcards</div>
+  </div>
+
+  <h3>7.3 Implementation sketch</h3>
+  <ul>
+    <li><strong>Command</strong> "Generate a story" → a small modal (target language from the active garden, level, topic, length).</li>
+    <li><strong>Generation</strong> via the AI config (§6); if no key, offer a curated local story or disable with a hint. Output structured JSON (<code>title</code>, <code>sentences[]</code> with <code>text</code>/<code>translation</code>/<code>pinyin</code>).</li>
+    <li><strong>Render</strong> as a note in the notes folder: frontmatter (<code>type: story</code>, <code>targetLanguage</code>, <code>level</code>, <code>topic</code>), then the story text rendered through <code>MarkdownRenderer</code> so PinyinPop works, with a toggle for line-by-line translation.</li>
+    <li><strong>Harvest</strong> reuses the <em>exact</em> <code>appendSeed</code> path — but the "source" is now the story note, so the card's deep-link points to the story line (or a story anchor) instead of a video timestamp.</li>
+    <li><strong>Seed bank</strong> = a <code>Kaakatu/Stories/</code> folder; FIFO cap optional.</li>
+  </ul>
+
+  <div class="callout info"><span class="ttl">Key insight — near-zero new pipeline</span>Because the story is just another "transcript" (ordered text segments with translations), it plugs into the existing harvest → SR → deep-link machinery. The only genuinely new pieces are the <em>AI generation call</em> and a <em>story modal</em>. This is why Story + AI Config should ship together.</div>
+</section>
+
+<section id="roadmap">
+  <h2><span class="num">8</span>Prioritized Roadmap (P6 onward)</h2>
+  <p class="lead">Sequenced for compounding value, each phase independently shippable.</p>
+  <table>
+    <tr><th>Phase</th><th>Feature</th><th>Impact</th><th>Effort</th></tr>
+    <tr><td><strong>P6</strong></td><td><strong>AI Configuration</strong> (provider + key + model + toggles)</td><td><span class="pill high">high</span></td><td><span class="pill med">med</span></td></tr>
+    <tr><td><strong>P7</strong></td><td><strong>Story feature</strong> (generation modal → note → harvest)</td><td><span class="pill high">high</span></td><td><span class="pill med">med</span></td></tr>
+    <tr><td><strong>P8</strong></td><td>AI grammar/usage explanation + AI translation upgrade</td><td><span class="pill high">high</span></td><td><span class="pill low">low</span></td></tr>
+    <tr><td><strong>P9</strong></td><td>Word-level known/unknown highlighting (LingQ-style)</td><td><span class="pill high">high</span></td><td><span class="pill med">med</span></td></tr>
+    <tr><td><strong>P10</strong></td><td>Audio cards + TTS voice mining (Edge-TTS free first)</td><td><span class="pill high">high</span></td><td><span class="pill med">med</span></td></tr>
+    <tr><td><strong>P11</strong></td><td>"Read any note" — run arbitrary notes through the pipeline</td><td><span class="pill high">high</span></td><td><span class="pill low">low</span></td></tr>
+    <tr><td><strong>P12</strong></td><td>Full-transcript list view + translation hide toggle</td><td><span class="pill med">med</span></td><td><span class="pill med">med</span></td></tr>
+    <tr><td><strong>P13</strong></td><td>AI difficulty grading + coverage % (insights)</td><td><span class="pill med">med</span></td><td><span class="pill med">med</span></td></tr>
+    <tr><td><strong>P14</strong></td><td>AI tutor / voice conversation (speech TTS)</td><td><span class="pill med">med</span></td><td><span class="pill high">high</span></td></tr>
+    <tr><td><strong>P15</strong></td><td>Deck export (Anki/CSV/Markdown) + sharing</td><td><span class="pill med">med</span></td><td><span class="pill med">med</span></td></tr>
+  </table>
+  <div class="callout info"><span class="ttl">Recommended first sprint</span>P6 + P7 + P8 together deliver the two suggested features and an immediate AI payoff (grammar explanations on existing cards), reusing the current pipeline.</div>
+</section>
+
+<section id="risks">
+  <h2><span class="num">9</span>Risks &amp; Open Questions</h2>
+  <div class="card">
+    <h4>API keys &amp; cost</h4>
+    <p>Storing user keys requires care: prefer <code>SecretStorage</code>; surface per-call cost hints; never log keys. Open question: should AI be opt-in per feature, or a single master toggle?</p>
+  </div>
+  <div class="card">
+    <h4>Multi-provider drift</h4>
+    <p>OpenAI/DeepSeek/local are OpenAI-compatible; Anthropic uses its own Messages API. Keep a tiny adapter layer so a new provider is ~15 lines. Open question: which provider is the default recommendation for price/quality (DeepSeek is cheapest, OpenAI/Claude highest quality)?</p>
+  </div>
+  <div class="card">
+    <h4>Word-tracking data model</h4>
+    <p>LingQ-style word tracking needs a per-language known-word index. Where to store it — a dedicated note, or <code>.obsidian/plugins/kaakatu/data.json</code>? And how to mark "known" (auto from harvests, or manual)? This is the biggest design decision of P9.</p>
+  </div>
+  <div class="card">
+    <h4>Audio scope creep</h4>
+    <p>Native video-clip extraction (ffmpeg + yt-dlp) is heavy and desktop-only; TTS (Edge-TTS) is light and cross-platform. Ship TTS first, treat clip-extraction as a stretch goal.</p>
+  </div>
+  <div class="card">
+    <h4>Story quality &amp; hallucination</h4>
+    <p>Generated stories need a level-constraint prompt that actually holds (vocab cap). Mitigate with a strong system prompt + a "regenerate" button; optionally let users edit the story before harvesting.</p>
+  </div>
+</section>
+
+<section id="sources">
+  <h2><span class="num">10</span>Sources</h2>
+  <div class="card">
+    <ul class="src-list">
+      <li><a href="https://www.lingq.com/how-to-use-lingq/">How to Use LingQ</a> — immersion + tap-words + word tracking</li>
+      <li><a href="https://www.lingq.com/blog/complete-guide-importing-lingq/">How to Import into LingQ</a> — Netflix, YouTube, ebooks, articles</li>
+      <li><a href="https://www.lingq.com/blog/lingq-review/">LingQ Review (2026)</a> — Reader, blue/yellow word states</li>
+      <li><a href="https://tooltivity.com/extensions/compare/language-reactor-vs-migaku-vs-readlang-web-reader">Migaku vs Readlang vs Language Reactor</a> — dual subtitles, sentence cards, web reader</li>
+      <li><a href="https://kaakatu.com/about">About Ka'aKatu</a> + <a href="https://kaakatu.com/help">Help Center</a> — the source product's feature set</li>
+      <li><a href="https://kaakatu.com/pricing">Ka'aKatu Pricing</a> — Pro tier (AI insights, voice audio, exports)</li>
+      <li><a href="https://www.heylama.com/blog/best-ai-language-learning-apps">Best AI Language Learning Apps (2025)</a> — grammar feedback, vocab suggestions</li>
+      <li><a href="https://languatalk.com/ai-spanish-tutor">Langua AI tutor</a> — conversation, corrections, AI stories</li>
+      <li><a href="https://sparkailanguage.com/features">SparkAI features</a> — grammar explanations, flashcards, reader</li>
+      <li>Kaakatu web source (lang-garden repo): PRD, README, TASKS — Build-a-Story, TTS voice mining, Anki export, level tests, AI insights</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Kaakatu Plugin — Future Features Analysis.</strong> Produced from a source-code review of the Kaakatu plugin and web research on LingQ, Language Reactor, Migaku, Readlang, Glossika, Ka'aKatu, and AI tutors. Sources linked in §10.</p>
+  </div>
+</footer>
+
+</body>
+</html>

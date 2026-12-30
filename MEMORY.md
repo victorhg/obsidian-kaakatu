@@ -44,6 +44,9 @@ See `PRD.md` (product) and `obsidian-plugin-plan.html` (full research/plan).
 - **Translation** (`src/translate.ts`): Google free endpoint
   (`translate.googleapis.com`, `sl=auto` → main language). Target language is
   detected from the caption track and written as `targetLanguage` frontmatter.
+- **AI** (`src/ai.ts`): provider abstraction (`chatCompletion`) for OpenAI,
+  DeepSeek, Anthropic (Messages API), and local (OpenAI-compatible). Key stored
+  in `app.secretStorage` (id `kaakatu-api-key`), never in `data.json`.
 - **Desktop-only** (`isDesktopOnly: true`) for v1.
 - **Tooling:** esbuild (CJS), TypeScript via `tsc -noEmit -skipLibCheck`.
   `main.js` is git-ignored build output.
@@ -58,7 +61,11 @@ See `PRD.md` (product) and `obsidian-plugin-plan.html` (full research/plan).
 - ✅ P5 translation (Google free endpoint → main language, inline + card answers),
   target-language detection per video (`targetLanguage` frontmatter),
   and an About page in settings
-- ⬜ P6 cache, TTS audio, BRAT release
+- ✅ P6 AI configuration (`src/ai.ts` — OpenAI/DeepSeek/Claude/local client;
+  provider/key/model settings, key in `SecretStorage`, test-connection action)
+- ⬜ P7 story feature (level-constrained AI generation → note → harvest)
+- ⬜ P8 AI grammar explanations + AI translation upgrade
+- ⬜ later: word-tracking, audio/TTS, read-any-note, exports (see `future-features.html`)
 
 ## Gotchas
 
