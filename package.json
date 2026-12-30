@@ -1,0 +1,26 @@
+{
+  "name": "language-garden",
+  "version": "0.1.0",
+  "description": "Watch YouTube videos with a synced transcript, shadow phrases, and harvest seeds as Spaced Repetition flashcards.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "deploy": "npm run build && mkdir -p \"$HOME/Vaults/off_vault/.obsidian/plugins/language-garden\" && cp main.js manifest.json styles.css \"$HOME/Vaults/off_vault/.obsidian/plugins/language-garden/\""
+  },
+  "keywords": [
+    "obsidian",
+    "language-learning",
+    "youtube",
+    "spaced-repetition"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "builtin-modules": "^3.3.0",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.16.0",
+    "tslib": "^2.8.0",
+    "typescript": "^5.6.0"
+  }
+}

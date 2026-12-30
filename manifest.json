@@ -1,0 +1,10 @@
+{
+  "id": "language-garden",
+  "name": "Language Garden Studio",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Watch YouTube videos with a synced transcript, shadow phrases, and harvest seeds as Spaced Repetition flashcards.",
+  "author": "Victor Hugo Germano",
+  "authorUrl": "",
+  "isDesktopOnly": true
+}

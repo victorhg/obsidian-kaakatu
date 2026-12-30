@@ -1,0 +1,259 @@
+import { ItemView, WorkspaceLeaf } from "obsidian";
+import { fetchTranscript, TranscriptSegment } from "./transcript";
+
+export const VIEW_TYPE_LANGUAGE_GARDEN = "language-garden-view";
+
+declare global {
+  interface Window {
+    YT: any;
+    onYouTubeIframeAPIReady: (() => void) | undefined;
+  }
+}
+
+/**
+ * Extract a YouTube video id from a URL, a share URL, or a bare 11-char id.
+ * Mirrors the regex set from Ka'aKatu Lang-Garden (lib/transcript/fetch.ts).
+ */
+export function extractVideoId(urlOrId: string): string | null {
+  const trimmed = urlOrId.trim();
+  if (!trimmed) return null;
+  if (trimmed.length === 11) return trimmed;
+
+  const patterns = [
+    /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?|shorts|live)\/|.*[?&]v=)|youtu\.be\/)([^"&?/\s]{11})/i,
+    /^[a-zA-Z0-9_-]{11}$/,
+  ];
+  for (const pattern of patterns) {
+    const match = trimmed.match(pattern);
+    if (match && match[1]) return match[1];
+  }
+
+  if (trimmed.includes("youtu")) {
+    const match = trimmed.match(/([^"&?/\s]{11})/);
+    if (match && match[1]) return match[1];
+  }
+
+  return null;
+}
+
+function fmtTime(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60).toString().padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+/**
+ * The "Fertilizer Ground" of Lang-Garden, ported to an Obsidian view.
+ * Now-playing transcript follows the video one phrase at a time.
+ */
+export class GardenStudioView extends ItemView {
+  private player: any = null;
+  private urlInput: HTMLInputElement;
+  private nowPlayingEl: HTMLElement;
+  private noticeEl: HTMLElement;
+
+  private transcript: TranscriptSegment[] = [];
+  private activeIndex = -1;
+  private pollTimer: number | null = null;
+
+  constructor(leaf: WorkspaceLeaf) {
+    super(leaf);
+  }
+
+  getViewType(): string {
+    return VIEW_TYPE_LANGUAGE_GARDEN;
+  }
+
+  getDisplayText(): string {
+    return "Language Garden Studio";
+  }
+
+  getIcon(): string {
+    return "sprout";
+  }
+
+  async onOpen() {
+    const container = this.contentEl;
+    container.empty();
+    container.addClass("language-garden-studio");
+
+    const header = container.createDiv({ cls: "lg-header" });
+    header.createEl("h4", { text: "Language Garden Studio" });
+
+    const form = container.createEl("form", { cls: "lg-url-form" });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      this.loadVideo();
+    });
+
+    this.urlInput = form.createEl("input", {
+      type: "text",
+      placeholder: "Paste a YouTube URL or video ID",
+      cls: "lg-url-input",
+    });
+    const loadBtn = form.createEl("button", { text: "Load", cls: "lg-load-btn" });
+    loadBtn.setAttribute("type", "submit");
+
+    const playerWrap = container.createDiv({ cls: "lg-player" });
+    const playerInner = playerWrap.createDiv({ cls: "lg-player-inner" });
+    playerInner.id = "lg-youtube-player";
+
+    this.noticeEl = container.createDiv({ cls: "lg-notice" });
+    this.nowPlayingEl = container.createDiv({ cls: "lg-transcript" });
+    this.renderNowPlaying();
+  }
+
+  async onClose() {
+    this.stopTracking();
+    if (this.player && typeof this.player.destroy === "function") {
+      this.player.destroy();
+      this.player = null;
+    }
+  }
+
+  private showNotice(text: string, kind: "info" | "error" = "info") {
+    this.noticeEl.empty();
+    this.noticeEl.createEl("p", { text, cls: `lg-notice-${kind}` });
+  }
+
+  private async loadVideo() {
+    const raw = this.urlInput.value.trim();
+    const id = extractVideoId(raw);
+    if (!id) {
+      this.showNotice("Could not extract a video ID from that URL.", "error");
+      return;
+    }
+
+    this.transcript = [];
+    this.activeIndex = -1;
+    this.renderNowPlaying();
+    this.showNotice(`Loading ${id}…`);
+
+    await this.ensureYouTubeAPI();
+    this.createPlayer(id);
+
+    try {
+      this.transcript = await fetchTranscript(id);
+      if (this.transcript.length) {
+        this.activeIndex = 0;
+        this.renderNowPlaying();
+        this.showNotice(`${this.transcript.length} transcript lines loaded.`, "info");
+      } else {
+        this.showNotice("No captions available for this video.", "error");
+      }
+    } catch (err) {
+      this.showNotice(
+        err instanceof Error ? err.message : "Failed to fetch transcript.",
+        "error"
+      );
+    }
+  }
+
+  /** Resolve once the YouTube IFrame API script has loaded (idempotent). */
+  private ensureYouTubeAPI(): Promise<any> {
+    return new Promise((resolve) => {
+      if (window.YT && window.YT.Player) {
+        resolve(window.YT);
+        return;
+      }
+      const previous = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        previous?.();
+        resolve(window.YT);
+      };
+      if (!document.getElementById("lg-youtube-api")) {
+        const tag = document.createElement("script");
+        tag.id = "lg-youtube-api";
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(tag);
+      }
+    });
+  }
+
+  private createPlayer(id: string) {
+    if (this.player && typeof this.player.destroy === "function") {
+      this.player.destroy();
+      this.player = null;
+    }
+    this.stopTracking();
+
+    this.player = new window.YT.Player("lg-youtube-player", {
+      videoId: id,
+      playerVars: { playsinline: 1, rel: 0, enablejsapi: 1 },
+      events: {
+        onStateChange: (e: any) => {
+          // 1 = playing. Start/stop the tracking poll with playback.
+          if (e.data === 1) this.startTracking();
+          else this.stopTracking();
+        },
+      },
+    });
+  }
+
+  // ── Text tracking ────────────────────────────────────────────────
+
+  private startTracking() {
+    this.stopTracking();
+    this.pollTimer = window.setInterval(() => {
+      if (this.player && typeof this.player.getCurrentTime === "function") {
+        this.updateActiveSegment(this.player.getCurrentTime());
+      }
+    }, 250);
+  }
+
+  private stopTracking() {
+    if (this.pollTimer !== null) {
+      window.clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  }
+
+  private updateActiveSegment(time: number) {
+    const list = this.transcript;
+    if (!list.length) return;
+
+    let index = -1;
+    for (let i = 0; i < list.length; i++) {
+      const next = list[i + 1]?.offset ?? list[i].offset + (list[i].duration || 5);
+      if (time >= list[i].offset && time < next) {
+        index = i;
+        break;
+      }
+    }
+    if (index === -1 && time >= list[list.length - 1].offset) {
+      index = list.length - 1;
+    }
+
+    if (index !== -1 && index !== this.activeIndex) {
+      this.activeIndex = index;
+      this.renderNowPlaying();
+    }
+  }
+
+  private renderNowPlaying() {
+    this.nowPlayingEl.empty();
+    const seg = this.transcript[this.activeIndex];
+
+    if (!seg) {
+      const hint = this.transcript.length
+        ? "Press play to follow along."
+        : "Load a video to see the transcript.";
+      this.nowPlayingEl.createEl("p", { text: hint, cls: "lg-empty" });
+      return;
+    }
+
+    const card = this.nowPlayingEl.createDiv({ cls: "lg-np" });
+    card.setAttribute("title", "Click to replay this phrase");
+    card.addEventListener("click", () => this.seekTo(seg.offset));
+
+    card.createEl("div", { cls: "lg-np-label", text: "Now playing" });
+    card.createEl("div", { cls: "lg-np-text", text: seg.text });
+    card.createEl("div", { cls: "lg-np-time", text: fmtTime(seg.offset) });
+  }
+
+  private seekTo(offset: number) {
+    if (this.player && typeof this.player.seekTo === "function") {
+      this.player.seekTo(offset, true);
+    }
+  }
+}

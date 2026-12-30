@@ -1,0 +1,53 @@
+# MEMORY.md
+
+Durable decisions and context for this repository. Keep concise: what and why.
+
+## Project
+
+Obsidian community plugin **"Language Garden Studio"** (id `language-garden`)
+that ports Ka'aKatu Lang-Garden's video-learning loop into Obsidian: YouTube
+video + synchronized transcript ("now playing" one phrase at a time) +
+shadowing + seed harvesting as Spaced Repetition flashcards.
+
+See `PRD.md` (product) and `obsidian-plugin-plan.html` (full research/plan).
+
+## Dev vault
+
+- Path: `~/Vaults/off_vault/`
+- Plugin installed at `~/Vaults/off_vault/.obsidian/plugins/language-garden/`
+- Deploy with `npm run deploy` (builds + copies `main.js`, `manifest.json`,
+  `styles.css` into the vault). Reload the plugin in Obsidian after deploy.
+
+## Architecture decisions
+
+- **Compose, don't rebuild.** The plugin writes Markdown in
+  `obsidian-spaced-repetition`'s native syntax (`::`, `:::`, `?`, `??`,
+  `==cloze==` + `#flashcards` tag). SR owns scheduling/review; we never touch
+  its `<!--SR:...-->` comments. PinyinPop stays a complementary reader; we
+  self-generate pinyin later (P5).
+- **Transcript fetch** (`src/transcript.ts`): InnerTube `youtubei/v1/player`
+  POST with ANDROID client fingerprint + matching User-Agent, JSON3 first with
+  XML fallback. Free, no API key. Supadata.ai is the planned paid fallback.
+- **Tracking** (`src/view.ts`): 250 ms poll of `getCurrentTime()`, active
+  segment = `time >= offset && time < nextOffset` (same as lang-garden).
+- **Desktop-only** (`isDesktopOnly: true`) for v1.
+- **Tooling:** esbuild (CJS), TypeScript via `tsc -noEmit -skipLibCheck`.
+  `main.js` is git-ignored build output.
+
+## Progress
+
+- ✅ P0 scaffold (view, ribbon, command)
+- ✅ P1 video player (YouTube IFrame API, responsive 16:9)
+- ✅ P2 transcript fetch + now-playing text tracking
+- ⬜ P3 shadowing loop
+- ⬜ P4 seed harvesting → SR Markdown
+- ⬜ P5 pinyin generation
+- ⬜ P6 settings, cache, TTS audio, BRAT release
+
+## Gotchas
+
+- `getRightLeaf(false)` returns `WorkspaceLeaf | null` (typed null check).
+- YouTube IFrame API sets a fixed pixel size on its iframe; the responsive
+  player uses the `padding-top: 56.25%` ratio + `width/height: 100% !important`.
+- InnerTube may reject with no captions even when a video has them (rare from
+  a local IP); wire Supadata as fallback if it recurs.
