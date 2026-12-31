@@ -4,6 +4,7 @@ import type { KaakatuSettings } from "./settings";
 /** Text-to-speech: browser speech, Google Translate TTS, or an OpenAI-compatible server. */
 export class TTS {
   private static currentAudio: HTMLAudioElement | null = null;
+  private static readonly cacheDir = ".obsidian/plugins/kaakatu/cache";
 
   static cleanText(text: string): string {
     return text
@@ -47,9 +48,9 @@ export class TTS {
     this.stop();
 
     if (settings.ttsProvider === "google") {
-      await this.speakGoogle(cleaned);
+      await this.speakGoogle(app, cleaned);
     } else if (settings.ttsProvider === "openai-compatible") {
-      await this.speakOpenAiCompatible(cleaned, settings);
+      await this.speakOpenAiCompatible(app, cleaned, settings);
     } else {
       await this.speakBrowser(cleaned, settings);
     }
@@ -89,14 +90,53 @@ export class TTS {
     });
   }
 
-  private static async speakGoogle(text: string): Promise<void> {
+  private static getCacheFileName(key: string): string {
+    let hash = 0;
+    for (let i = 0; i < key.length; i++) {
+      hash = (hash << 5) - hash + key.charCodeAt(i);
+      hash |= 0;
+    }
+    return `tts_${Math.abs(hash)}.mp3`;
+  }
+
+  /** Return the cached audio for `key`, or fetch + cache it. */
+  private static async loadOrFetch(
+    app: App,
+    key: string,
+    fetch: () => Promise<ArrayBuffer>
+  ): Promise<ArrayBuffer> {
+    const filePath = `${this.cacheDir}/${this.getCacheFileName(key)}`;
+    if (await app.vault.adapter.exists(filePath)) {
+      return app.vault.adapter.readBinary(filePath);
+    }
+
+    const buffer = await fetch();
+    try {
+      if (!(await app.vault.adapter.exists(this.cacheDir))) {
+        await app.vault.adapter.mkdir(this.cacheDir);
+      }
+      await app.vault.adapter.writeBinary(filePath, buffer);
+    } catch {
+      // cache write is best-effort
+    }
+    return buffer;
+  }
+
+  private static async speakGoogle(app: App, text: string): Promise<void> {
     try {
       const lang = this.detectLang(text).split("-")[0];
-      const url =
-        "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob" +
-        `&tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
-      const res = await requestUrl({ url });
-      await this.playBuffer(res.arrayBuffer);
+      const buffer = await this.loadOrFetch(
+        app,
+        `google:${lang}:${text}`,
+        async () => {
+          const url =
+            "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob" +
+            `&tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
+          const res = await requestUrl({ url });
+          return res.arrayBuffer;
+        }
+      );
+      await this.playBuffer(buffer);
     } catch (e) {
       new Notice(
         `Kaakatu TTS (Google) failed: ${e instanceof Error ? e.message : e}`
@@ -105,6 +145,7 @@ export class TTS {
   }
 
   private static async speakOpenAiCompatible(
+    app: App,
     text: string,
     settings: KaakatuSettings
   ): Promise<void> {
@@ -113,22 +154,29 @@ export class TTS {
         /\/$/,
         ""
       );
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (settings.ttsApiKey) headers.Authorization = `Bearer ${settings.ttsApiKey}`;
+      const voice = settings.ttsVoice || "default";
+      const model = settings.ttsModel || "kokoro";
 
-      const res = await requestUrl({
-        url: `${base}/audio/speech`,
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          model: settings.ttsModel || "kokoro",
-          input: text,
-          voice: settings.ttsVoice || "default",
-        }),
-      });
-      await this.playBuffer(res.arrayBuffer);
+      const buffer = await this.loadOrFetch(
+        app,
+        `oai:${base}:${model}:${voice}:${text}`,
+        async () => {
+          const headers: Record<string, string> = {
+            "Content-Type": "application/json",
+          };
+          if (settings.ttsApiKey) {
+            headers.Authorization = `Bearer ${settings.ttsApiKey}`;
+          }
+          const res = await requestUrl({
+            url: `${base}/audio/speech`,
+            method: "POST",
+            headers,
+            body: JSON.stringify({ model, input: text, voice }),
+          });
+          return res.arrayBuffer;
+        }
+      );
+      await this.playBuffer(buffer);
     } catch (e) {
       new Notice(
         `Kaakatu TTS (server) failed: ${e instanceof Error ? e.message : e}`

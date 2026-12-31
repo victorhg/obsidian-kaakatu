@@ -57,7 +57,7 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   aiGrammar: false,
   aiStory: false,
 
-  ttsProvider: "browser",
+  ttsProvider: "google",
   ttsVoice: "",
   ttsBaseUrl: "http://localhost:8880/v1",
   ttsApiKey: "",
@@ -197,19 +197,20 @@ export class KaakatuSettingTab extends PluginSettingTab {
       },
 
       {
-        type: "group",
-        heading: "TTS (audio)",
+        type: "page",
+        name: "TTS",
+        desc: "Text-to-speech for audio playback and shadowing.",
         items: [
           {
             name: "Provider",
-            desc: "Text-to-speech engine for audio playback and shadowing.",
+            desc: "Google is the free default (real audio). OpenAI-compatible works with a local server (Kokoro) or OpenAI TTS.",
             control: {
               type: "dropdown",
               key: "ttsProvider",
               options: {
-                browser: "Browser speech (free)",
                 google: "Google Translate (free)",
-                "openai-compatible": "OpenAI-compatible server",
+                browser: "Browser speech (low quality)",
+                "openai-compatible": "OpenAI-compatible server (AI)",
               },
             },
           },
