@@ -1,7 +1,6 @@
 import { ItemView, WorkspaceLeaf, setIcon, MarkdownRenderer, Notice } from "obsidian";
 import { fetchTranscript, TranscriptSegment, fetchVideoMeta } from "./transcript";
 import { appendSeed, Seed } from "./cards";
-import { translate } from "./translate";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_KAAKATU = "kaakatu-view";
@@ -440,9 +439,8 @@ export class KaakatuView extends ItemView {
     if (idx < 0 || idx >= this.transcript.length) return;
     if (this.loadedTranslations[idx] !== undefined) return;
 
-    const translation = await translate(
-      this.transcript[idx].text,
-      this.plugin.settings.mainLanguage
+    const translation = await this.plugin.translateText(
+      this.transcript[idx].text
     );
 
     // Only apply if we're still on the same segment (avoids races).
@@ -460,7 +458,7 @@ export class KaakatuView extends ItemView {
     const idx = this.activeIndex;
     let translation = this.loadedTranslations[idx];
     if (!translation) {
-      translation = await translate(seg.text, this.plugin.settings.mainLanguage);
+      translation = await this.plugin.translateText(seg.text);
     }
 
     const seed: Seed = {

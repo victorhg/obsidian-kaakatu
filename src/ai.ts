@@ -115,3 +115,32 @@ export async function chatCompletion(
   }
   return openAiCompatible(messages, cfg);
 }
+
+/** Translate text into the target language via the configured AI provider. */
+export async function aiTranslate(
+  text: string,
+  targetName: string,
+  cfg: AiConfig
+): Promise<string> {
+  const prompt =
+    `Translate the following text into ${targetName}. ` +
+    `Return only the translation — no quotes, no commentary:\n\n${text}`;
+  return (await chatCompletion([{ role: "user", content: prompt }], cfg)).trim();
+}
+
+/**
+ * Explain the grammar and usage of a phrase, written in the main language.
+ * The model identifies the phrase's language itself.
+ */
+export async function aiExplainGrammar(
+  phrase: string,
+  mainLangName: string,
+  cfg: AiConfig
+): Promise<string> {
+  const prompt =
+    `Explain the grammar and usage of the following phrase. ` +
+    `First identify its language, then cover: meaning, word-by-word ` +
+    `breakdown, key grammar patterns, and register/tone. ` +
+    `Write the explanation in ${mainLangName} and keep it concise.\n\nPhrase: ${phrase}`;
+  return (await chatCompletion([{ role: "user", content: prompt }], cfg)).trim();
+}

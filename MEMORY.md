@@ -65,7 +65,9 @@ See `PRD.md` (product) and `obsidian-plugin-plan.html` (full research/plan).
   provider/key/model settings, key in `SecretStorage`, test-connection action)
 - ✅ P7 story feature (`src/story.ts` — StoryModal + AI generation + note;
   "Make a story" command + 🪶 feather ribbon; "Harvest selection" command)
-- ⬜ P8 AI grammar explanations + AI translation upgrade
+- ✅ P8 AI grammar explanations + AI translation upgrade (`translateText()` routes
+  to AI when `aiTranslate` is on, else Google; "Explain grammar for selection"
+  command inserts a grammar callout)
 - ⬜ later: word-tracking, audio/TTS, read-any-note, exports (see `future-features.html`)
 
 ## Gotchas

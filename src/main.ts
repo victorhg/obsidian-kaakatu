@@ -4,8 +4,14 @@ import {
   KaakatuSettings,
   DEFAULT_SETTINGS,
   KaakatuSettingTab,
+  LANGUAGES,
 } from "./settings";
-import { AiConfig, resolveAiConfig } from "./ai";
+import {
+  AiConfig,
+  resolveAiConfig,
+  aiTranslate,
+  aiExplainGrammar,
+} from "./ai";
 import { StoryModal, StoryRequest, generateStory, saveStory } from "./story";
 import { buildCardMarkdown, appendCardToNote } from "./cards";
 import { translate } from "./translate";
@@ -45,6 +51,12 @@ export default class KaakatuPlugin extends Plugin {
       id: "harvest-selection",
       name: "Harvest selection as flashcard",
       callback: () => void this.harvestSelection(),
+    });
+
+    this.addCommand({
+      id: "explain-grammar",
+      name: "Explain grammar for selection",
+      callback: () => void this.explainGrammar(),
     });
 
     // Deep-link support: obsidian://kaakatu?v=VIDEO_ID&t=SECONDS opens the
@@ -88,6 +100,70 @@ export default class KaakatuPlugin extends Plugin {
       this.settings.aiModel,
       this.getApiKey()
     );
+  }
+
+  /**
+   * Translate text into the main language. Uses the AI provider when
+   * `aiTranslate` is enabled (and configured), otherwise the free Google endpoint.
+   */
+  async translateText(text: string): Promise<string> {
+    const provider = this.settings.aiProvider;
+    const hasAi =
+      this.settings.aiTranslate &&
+      (this.getApiKey() !== "" || provider === "local");
+
+    if (hasAi) {
+      try {
+        const targetName =
+          LANGUAGES[this.settings.mainLanguage] ?? this.settings.mainLanguage;
+        const result = await aiTranslate(text, targetName, this.resolveAi());
+        if (result) return result;
+      } catch {
+        // fall through to the Google endpoint
+      }
+    }
+
+    return translate(text, this.settings.mainLanguage);
+  }
+
+  private async explainGrammar() {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!view) {
+      new Notice("Kaakatu: open a note first.");
+      return;
+    }
+
+    const selection = view.editor.getSelection().trim();
+    if (!selection) {
+      new Notice("Kaakatu: select a phrase first.");
+      return;
+    }
+
+    if (!this.getApiKey() && this.settings.aiProvider !== "local") {
+      new Notice("Kaakatu: set an API key in Settings → Kaakatu → AI first.", 8000);
+      return;
+    }
+
+    const working = new Notice("Kaakatu: explaining grammar…", 0);
+    try {
+      const mainName =
+        LANGUAGES[this.settings.mainLanguage] ?? this.settings.mainLanguage;
+      const explanation = await aiExplainGrammar(
+        selection,
+        mainName,
+        this.resolveAi()
+      );
+      const block = `\n\n> [!NOTE] Grammar\n> ${explanation.replace(/\n/g, "\n> ")}`;
+      view.editor.replaceSelection(selection + block);
+      working.hide();
+      new Notice("Kaakatu: ✓ Grammar explained", 8000);
+    } catch (err) {
+      working.hide();
+      new Notice(
+        `Kaakatu: ✗ Grammar failed — ${err instanceof Error ? err.message : err}`,
+        12000
+      );
+    }
   }
 
   private async generateStoryFlow() {
@@ -144,12 +220,7 @@ export default class KaakatuPlugin extends Plugin {
     if (!file) return;
 
     const phrase = selection.replace(/\s+/g, " ").trim();
-    let translation = "";
-    try {
-      translation = await translate(phrase, this.settings.mainLanguage);
-    } catch {
-      translation = "";
-    }
+    const translation = await this.translateText(phrase);
 
     const card = buildCardMarkdown(
       phrase,
