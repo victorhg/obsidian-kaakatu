@@ -2,7 +2,7 @@ import { ItemView, WorkspaceLeaf, setIcon, MarkdownRenderer, Notice } from "obsi
 import { fetchTranscript, TranscriptSegment, fetchVideoMeta, LanguageTrack } from "./transcript";
 import { appendSeed, Seed } from "./cards";
 import { TTS } from "./tts";
-import { pinyin } from "./pinyin";
+import { pronunciation } from "./pronunciation";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_KAAKATU = "kaakatu-view";
@@ -571,7 +571,9 @@ export class KaakatuView extends ItemView {
           this.loadedTranslations[idx] ??
           (await this.plugin.translateText(phrase));
       }
-      const pinyinText = this.plugin.settings.includePinyin ? pinyin(phrase) : "";
+      const pronunciationText = this.plugin.settings.includePronunciation
+        ? await pronunciation(phrase)
+        : "";
 
       const seed: Seed = {
         phrase,
@@ -581,7 +583,7 @@ export class KaakatuView extends ItemView {
         channel: this.videoChannel || undefined,
         targetLanguage: this.targetLanguage || undefined,
         translation: translation || undefined,
-        pinyin: pinyinText || undefined,
+        pronunciation: pronunciationText || undefined,
       };
 
       const audio = await TTS.generateCardAudio(
@@ -601,7 +603,7 @@ export class KaakatuView extends ItemView {
           includeSourceLink: this.plugin.settings.includeSourceLink,
           audioOnQuestion: this.plugin.settings.audioOnQuestion,
           includeTranslation: this.plugin.settings.includeTranslation,
-          includePinyin: this.plugin.settings.includePinyin,
+          includePronunciation: this.plugin.settings.includePronunciation,
         },
         audio ?? undefined
       );

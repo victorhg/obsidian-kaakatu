@@ -13,8 +13,8 @@ export interface Seed {
   targetLanguage?: string;
   /** Translation into the learner's main language (filled in when known). */
   translation?: string;
-  /** Tone-marked pinyin (filled in when known and requested). */
-  pinyin?: string;
+  /** Romanized pronunciation (pinyin / romaji / romanization). */
+  pronunciation?: string;
 }
 
 export interface CardOptions {
@@ -24,7 +24,7 @@ export interface CardOptions {
   includeSourceLink: boolean;
   audioOnQuestion: boolean;
   includeTranslation: boolean;
-  includePinyin: boolean;
+  includePronunciation: boolean;
 }
 
 function fmtTime(seconds: number): string {
@@ -46,7 +46,7 @@ export function buildFlashcard(
 ): string {
   const baseBack: string[] = [];
   if (opts.includeTranslation && seed.translation) baseBack.push(seed.translation);
-  if (opts.includePinyin && seed.pinyin) baseBack.push(seed.pinyin);
+  if (opts.includePronunciation && seed.pronunciation) baseBack.push(seed.pronunciation);
   if (opts.includeSourceLink) baseBack.push(sourceLink(seed));
 
   if (opts.cardFormat === "single-line") {
@@ -68,7 +68,7 @@ export function buildFlashcard(
 export function buildCardMarkdown(
   phrase: string,
   translation: string | undefined,
-  pinyin: string | undefined,
+  pronunciation: string | undefined,
   sourceLinkText: string | undefined,
   cardFormat: CardFormat,
   audio?: string,
@@ -76,7 +76,7 @@ export function buildCardMarkdown(
 ): string {
   const baseBack: string[] = [];
   if (translation) baseBack.push(translation);
-  if (pinyin) baseBack.push(pinyin);
+  if (pronunciation) baseBack.push(pronunciation);
   if (sourceLinkText) baseBack.push(sourceLinkText);
 
   if (cardFormat === "single-line") {

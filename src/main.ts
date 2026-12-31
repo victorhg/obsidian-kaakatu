@@ -21,7 +21,7 @@ import { StoryModal, StoryRequest, generateStory, saveStory } from "./story";
 import { buildCardMarkdown, appendCardToNote } from "./cards";
 import { translate } from "./translate";
 import { TTS } from "./tts";
-import { pinyin } from "./pinyin";
+import { pronunciation } from "./pronunciation";
 import { analyzeContent, saveAnalysis, parseFronts } from "./analyze";
 import { ListenModal, ListenStats } from "./listen";
 
@@ -265,15 +265,19 @@ export default class KaakatuPlugin extends Plugin {
       );
 
       // Auto-harvest the first 3 sentences as Spaced Repetition flashcards.
-      const cards = story.sentences.slice(0, 3).map((s) =>
-        buildCardMarkdown(
-          s.text,
-          this.settings.includeTranslation
-            ? s.translation || undefined
-            : undefined,
-          this.settings.includePinyin ? pinyin(s.text) || undefined : undefined,
-          `[[${story.title}]]`,
-          this.settings.cardFormat
+      const cards = await Promise.all(
+        story.sentences.slice(0, 3).map(async (s) =>
+          buildCardMarkdown(
+            s.text,
+            this.settings.includeTranslation
+              ? s.translation || undefined
+              : undefined,
+            this.settings.includePronunciation
+              ? (await pronunciation(s.text)) || undefined
+              : undefined,
+            `[[${story.title}]]`,
+            this.settings.cardFormat
+          )
         )
       );
 
@@ -317,13 +321,15 @@ export default class KaakatuPlugin extends Plugin {
     const translation = this.settings.includeTranslation
       ? await this.translateText(phrase)
       : "";
-    const pinyinText = this.settings.includePinyin ? pinyin(phrase) : "";
+    const pronunciationText = this.settings.includePronunciation
+      ? await pronunciation(phrase)
+      : "";
     const audio = await TTS.generateCardAudio(this.app, phrase, this.settings);
 
     const card = buildCardMarkdown(
       phrase,
       translation || undefined,
-      pinyinText || undefined,
+      pronunciationText || undefined,
       this.settings.includeSourceLink ? `[[${file.basename}]]` : undefined,
       this.settings.cardFormat,
       audio ?? undefined,

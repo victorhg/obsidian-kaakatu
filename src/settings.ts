@@ -27,8 +27,8 @@ export interface KaakatuSettings {
   includeSourceLink: boolean;
   /** Include the main-language translation on the card's answer. */
   includeTranslation: boolean;
-  /** Generate and include pinyin on the card's answer (Chinese). */
-  includePinyin: boolean;
+  /** Generate and include romanized pronunciation on the card's answer. */
+  includePronunciation: boolean;
 
   // ── AI configuration ────────────────────────────────────────────
   aiProvider: string;
@@ -60,7 +60,7 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   cardFormat: "multi-line",
   includeSourceLink: true,
   includeTranslation: true,
-  includePinyin: false,
+  includePronunciation: false,
 
   aiProvider: "openai",
   aiBaseUrl: "",
@@ -164,9 +164,9 @@ export class KaakatuSettingTab extends PluginSettingTab {
         control: { type: "toggle", key: "includeTranslation" },
       },
       {
-        name: "Include pinyin",
-        desc: "Generate and include pinyin on the card's answer (Chinese only).",
-        control: { type: "toggle", key: "includePinyin" },
+        name: "Include pronunciation",
+        desc: "Generate and include the romanized pronunciation on the card's answer (pinyin / romaji / romanization).",
+        control: { type: "toggle", key: "includePronunciation" },
       },
 
       // ── AI ────────────────────────────────────────────────────────
