@@ -23,12 +23,18 @@ Instead it composes with the existing Obsidian ecosystem:
 ## Core Features
 
 1. **Video Player** — embeds the YouTube IFrame API; play/pause/seek.
-2. **Text Tracking** — synchronized transcript with active-line highlight,
-   auto-scroll, and click-to-seek.
-3. **Shadowing** — loop a single segment (play → pause → gap → repeat),
-   with optional playback rate.
-4. **Seed Harvesting** — "+ Seed" writes a flashcard into the active note
-   (target phrase, translation, pinyin, timestamped video link).
+2. **Text Tracking** — synchronized transcript (one phrase at a time) following
+   playback.
+3. **Shadowing** — loop a single phrase (play → pause → 1s gap → repeat).
+4. **Seed Harvesting** — plant phrases as Spaced Repetition flashcards (phrase,
+   translation, target language, deep link back to the source moment).
+5. **Translation** — target → main language, inline and in card answers
+   (Google free, or the configured AI provider).
+6. **AI** — configuration (OpenAI / DeepSeek / Claude / local) powering
+   translation, grammar explanations, and story generation.
+7. **Story** — generate a level-constrained story and harvest from it.
+8. **Analysis** — “Analyze this flashcards note” → a “Lang Review” report.
+9. **Read any note** *(experimental)* — sentence-by-sentence reading + harvest.
 
 ## Goals
 
@@ -41,18 +47,13 @@ Instead it composes with the existing Obsidian ecosystem:
 
 - No new SRS engine, no dictionary, no cloud sync.
 - No mobile support, no "Knowledge Islands"/garden metaphor.
-- YouTube only (no Bilibili/other platforms yet).
+- No other video sources yet (Bilibili, Netflix, etc.).
 
-## Roadmap (high level)
+## Roadmap
 
-| Phase | Focus |
-|---|---|
-| P0 | Plugin scaffold (esbuild + manifest + empty view) |
-| P1 | Video player (YouTube IFrame API) |
-| P2 | Transcript fetch + text tracking |
-| P3 | Shadowing loop |
-| P4 | Seed harvesting → Spaced Repetition Markdown |
-| P5 | Pinyin generation |
-| P6 | Settings, cache, audio embeds, BRAT release |
+**Shipped:** video player · transcript tracking · shadowing · seed harvesting →
+SRS · translation · target-language detection · deep links · AI config · story
+generation · AI grammar · note analysis · (experimental) read-any-note.
 
-See `obsidian-plugin-plan.html` for the full research and technical plan.
+**Next:** see `BACKLOG.md` for the backlog and `future-features.html` for the
+full competitive analysis.

@@ -32,12 +32,14 @@ back to the exact moment it was spoken.
 - 📺 **Embedded video player** — YouTube inside Obsidian, no tab switching.
 - 🎯 **Synchronized transcript** — one phrase at a time, following playback.
 - 🔁 **Shadowing loop** — toggleable phrase loop with a 1-second gap.
+- 🌱 **Seed harvesting** — plant phrases as Spaced Repetition flashcards with
+  translation and a deep link back to the exact moment.
 - 🌐 **Translation** — target-language phrases are translated into your main
-  language, shown inline and written into card answers.
-- 🏷️ **Target-language detection** — each seed note is tagged with the language
-  it came from, so you can learn several languages in parallel.
+  language (free Google, or your AI provider), shown inline and in card answers.
+- 🏷️ **Target-language detection** — each note is tagged with the language it
+  came from, so you can learn several languages in parallel.
 - 🔗 **Deep links** — `obsidian://kaakatu?v=…&t=…` opens the Studio at the exact
-  timestamp; harvested cards link back to their source moment.
+  timestamp.
 - 🧠 **Spaced Repetition** — harvested phrases become flashcards in the
   [Spaced Repetition](https://github.com/st3v3nmw/obsidian-spaced-repetition)
   plugin (SM-2 / FSRS).
@@ -45,7 +47,25 @@ back to the exact moment it was spoken.
   [PinyinPop](https://github.com/WooP18/Zhongwen-Vault) for tone-colored pinyin
   and CC-CEDICT definitions while you read.
 - 🤖 **AI configuration** — bring your own OpenAI / DeepSeek / Claude / local
-  model for translation, grammar explanations, and (soon) story generation.
+  model for translation, grammar explanations, story generation, and analysis.
+- 📖 **Story generation** — “Write a story” generates a level-constrained story
+  (with optional translation and auto-harvested flashcards).
+- 📊 **Note analysis** — “Analyze this flashcards note” produces a concise
+  “Lang Review” report: duplicates, recurring vocabulary, and an AI summary +
+  difficulty rating.
+- 📖 **Read any note** *(experimental)* — read a note sentence-by-sentence and
+  harvest phrases from it.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| Open Kaakatu | Open the video Studio |
+| Write a story | Generate a level-constrained AI story |
+| Harvest selection as flashcard | Plant the selected text as a flashcard |
+| Explain grammar for selection | Insert an AI grammar explanation |
+| Analyze this flashcards note | Generate a “Lang Review” report |
+| Read this note | Open a note in the reading view *(experimental)* |
 
 ## Designed to compose
 
