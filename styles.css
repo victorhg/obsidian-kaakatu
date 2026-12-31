@@ -249,7 +249,7 @@
 }
 
 .kaakatu-listen-phrase {
-  font-size: 22px;
+  font-size: var(--kaakatu-listen-font, 22px);
   line-height: 1.5;
   margin-bottom: 8px;
   overflow-wrap: break-word;

@@ -77,9 +77,42 @@ export class ListenModal extends Modal {
   private playBtn: HTMLButtonElement;
   private revealBtn: HTMLButtonElement;
   private shadowBtn: HTMLButtonElement;
+  private resizeObserver: ResizeObserver | null = null;
+  private resizeTimer: number | null = null;
 
   constructor(app: App, private plugin: KaakatuPlugin) {
     super(app);
+
+    // Apply the configured modal size + font (mirrors the SR plugin).
+    this.modalEl.setCssProps({
+      width: `${this.plugin.settings.listenModalWidth}%`,
+      height: `${this.plugin.settings.listenModalHeight}%`,
+    });
+    this.modalEl.style.setProperty(
+      "--kaakatu-listen-font",
+      `${this.plugin.settings.listenFontSize}px`
+    );
+
+    // Persist manual window resizes back to settings (debounced).
+    this.resizeObserver = new ResizeObserver(() => this.onModalResize());
+    this.resizeObserver.observe(this.modalEl);
+  }
+
+  private onModalResize() {
+    if (this.resizeTimer !== null) window.clearTimeout(this.resizeTimer);
+    this.resizeTimer = window.setTimeout(() => {
+      const parent = this.modalEl.parentElement;
+      if (!parent) return;
+      const w = Math.round((this.modalEl.offsetWidth / parent.offsetWidth) * 100);
+      const h = Math.round(
+        (this.modalEl.offsetHeight / parent.offsetHeight) * 100
+      );
+      if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+        this.plugin.settings.listenModalWidth = w;
+        this.plugin.settings.listenModalHeight = h;
+        void this.plugin.saveSettings();
+      }
+    }, 400);
   }
 
   async onOpen() {
@@ -130,6 +163,8 @@ export class ListenModal extends Modal {
   onClose() {
     this.playing = false;
     TTS.stop();
+    if (this.resizeTimer !== null) window.clearTimeout(this.resizeTimer);
+    this.resizeObserver?.disconnect();
   }
 
   private render() {

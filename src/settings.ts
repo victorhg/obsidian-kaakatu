@@ -43,6 +43,9 @@ export interface KaakatuSettings {
   attachAudioToCards: boolean;
   audioMaxCacheMb: number;
   audioOnQuestion: boolean;
+  listenModalWidth: number;
+  listenModalHeight: number;
+  listenFontSize: number;
 }
 
 export const DEFAULT_SETTINGS: KaakatuSettings = {
@@ -68,6 +71,9 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   attachAudioToCards: false,
   audioMaxCacheMb: 50,
   audioOnQuestion: false,
+  listenModalWidth: 60,
+  listenModalHeight: 60,
+  listenFontSize: 22,
 };
 
 export const LANGUAGES: Record<string, string> = {
@@ -198,6 +204,46 @@ export class KaakatuSettingTab extends PluginSettingTab {
             name: "Test connection",
             desc: "Send a short message to the configured model to verify the setup.",
             action: () => void this.testConnection(),
+          },
+        ],
+      },
+
+      {
+        type: "group",
+        heading: "Audio playlist",
+        items: [
+          {
+            name: "Modal width",
+            desc: "Width of the audio playlist window, as a % of the screen.",
+            control: {
+              type: "slider",
+              key: "listenModalWidth",
+              min: 30,
+              max: 100,
+              step: 5,
+            },
+          },
+          {
+            name: "Modal height",
+            desc: "Height of the audio playlist window, as a % of the screen.",
+            control: {
+              type: "slider",
+              key: "listenModalHeight",
+              min: 30,
+              max: 100,
+              step: 5,
+            },
+          },
+          {
+            name: "Font size",
+            desc: "Size of the phrase text inside the window (px).",
+            control: {
+              type: "slider",
+              key: "listenFontSize",
+              min: 14,
+              max: 40,
+              step: 1,
+            },
           },
         ],
       },
