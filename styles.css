@@ -158,6 +158,13 @@
   color: var(--text-muted);
 }
 
+/* Story modal: provider/model info line */
+.kaakatu-story-aiinfo {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin: 0 0 14px;
+}
+
 .lg-np-text {
   font-size: 22px;
   line-height: 1.45;

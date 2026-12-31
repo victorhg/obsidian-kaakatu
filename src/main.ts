@@ -5,6 +5,7 @@ import {
   DEFAULT_SETTINGS,
   KaakatuSettingTab,
   LANGUAGES,
+  PROVIDERS,
 } from "./settings";
 import {
   AiConfig,
@@ -31,7 +32,7 @@ export default class KaakatuPlugin extends Plugin {
       this.activateView();
     });
 
-    this.addRibbonIcon("feather", "Make a story", () => {
+    this.addRibbonIcon("feather", "Write a story", () => {
       void this.generateStoryFlow();
     });
 
@@ -43,7 +44,7 @@ export default class KaakatuPlugin extends Plugin {
 
     this.addCommand({
       id: "generate-story",
-      name: "Make a story",
+      name: "Write a story",
       callback: () => void this.generateStoryFlow(),
     });
 
@@ -173,22 +174,42 @@ export default class KaakatuPlugin extends Plugin {
       return;
     }
 
-    new StoryModal(this.app, (req) => void this.runStoryGeneration(req)).open();
+    const ai = this.resolveAi();
+    new StoryModal(
+      this.app,
+      {
+        providerName: PROVIDERS[ai.provider] ?? ai.provider,
+        model: ai.model,
+      },
+      (req) => void this.runStoryGeneration(req)
+    ).open();
   }
 
   private async runStoryGeneration(req: StoryRequest) {
-    new Notice("Kaakatu: generating story…");
+    new Notice("Kaakatu: writing your story…");
     try {
       const story = await generateStory(
         this.resolveAi(),
         req,
         this.settings.mainLanguage
       );
+
+      // Auto-harvest the first 3 sentences as Spaced Repetition flashcards.
+      const cards = story.sentences.slice(0, 3).map((s) =>
+        buildCardMarkdown(
+          s.text,
+          s.translation || undefined,
+          `[[${story.title}]]`,
+          this.settings.cardFormat
+        )
+      );
+
       const path = await saveStory(
         this.app.vault,
         this.settings.notesFolder,
         story,
-        this.settings.deckTag
+        this.settings.deckTag,
+        cards
       );
       new Notice(`Kaakatu: story saved → ${path}`);
 

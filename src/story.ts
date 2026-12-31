@@ -6,33 +6,47 @@ import { sanitizeFilename } from "./cards";
 export interface StoryRequest {
   targetLanguage: string;
   level: string;
-  topic: string;
+  prompt: string;
   sentenceCount: number;
+  translate: boolean;
 }
 
 export interface Story {
   title: string;
   languageName: string;
   level: string;
-  topic: string;
+  prompt: string;
   sentences: { text: string; translation: string }[];
+}
+
+export interface StoryAiInfo {
+  providerName: string;
+  model: string;
 }
 
 /** Modal collecting the story parameters. */
 export class StoryModal extends Modal {
   private targetLanguage = "zh-CN";
   private level = "intermediate";
-  private topic = "";
+  private prompt = "";
   private sentenceCount = 12;
+  private translate = true;
 
-  constructor(app: App, private onSubmit: (r: StoryRequest) => void) {
+  constructor(
+    app: App,
+    private aiInfo: StoryAiInfo,
+    private onSubmit: (r: StoryRequest) => void
+  ) {
     super(app);
   }
 
   onOpen() {
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.createEl("h2", { text: "Generate a story" });
+    contentEl.createEl("h2", { text: "Write me a Story" });
+
+    const info = contentEl.createEl("p", { cls: "kaakatu-story-aiinfo" });
+    info.setText(`${this.aiInfo.providerName} · ${this.aiInfo.model}`);
 
     new Setting(contentEl)
       .setName("Target language")
@@ -54,12 +68,21 @@ export class StoryModal extends Modal {
       );
 
     new Setting(contentEl)
-      .setName("Topic")
-      .addText((t) =>
-        t
-          .setPlaceholder("travel, food, daily life…")
-          .setValue(this.topic)
-          .onChange((v) => (this.topic = v.trim()))
+      .setName("Story prompt")
+      .setDesc("A topic, situation, or full idea for the story.")
+      .addTextArea((ta) => {
+        ta.setPlaceholder("e.g. A trip to the market, or a conversation at a café…");
+        ta.setValue(this.prompt);
+        ta.onChange((v) => (this.prompt = v.trim()));
+        ta.inputEl.rows = 4;
+        ta.inputEl.style.width = "100%";
+      });
+
+    new Setting(contentEl)
+      .setName("Translate the story")
+      .setDesc("Include a translation of each sentence in your main language.")
+      .addToggle((t) =>
+        t.setValue(this.translate).onChange((v) => (this.translate = v))
       );
 
     new Setting(contentEl)
@@ -74,12 +97,13 @@ export class StoryModal extends Modal {
       });
 
     new Setting(contentEl).addButton((b) =>
-      b.setButtonText("Generate").setCta().onClick(() => {
+      b.setButtonText("Write").setCta().onClick(() => {
         this.onSubmit({
           targetLanguage: this.targetLanguage,
           level: this.level || "intermediate",
-          topic: this.topic,
+          prompt: this.prompt,
           sentenceCount: this.sentenceCount,
+          translate: this.translate,
         });
         this.close();
       })
@@ -100,13 +124,19 @@ export async function generateStory(
   const targetName = LANGUAGES[req.targetLanguage] ?? req.targetLanguage;
   const mainName = LANGUAGES[mainLanguageCode] ?? mainLanguageCode;
 
+  const shape = req.translate
+    ? `{"title": "story title in ${targetName}", "sentences": [{"text": "sentence in ${targetName}", "translation": "translation in ${mainName}"}]}`
+    : `{"title": "story title in ${targetName}", "sentences": [{"text": "sentence in ${targetName}"}]}`;
+
   const prompt =
     `You are a language-learning assistant. Write a short story in ${targetName} ` +
-    `for a learner at level "${req.level}". Topic: ${req.topic || "everyday life"}. ` +
+    `for a learner at level "${req.level}". ` +
+    (req.prompt ? `Write about: ${req.prompt}. ` : "") +
     `Use about ${req.sentenceCount} sentences.\n\n` +
     `Return ONLY valid JSON with exactly this shape (no markdown fences, no extra text):\n` +
-    `{"title": "story title in ${targetName}", "sentences": [{"text": "sentence in ${targetName}", "translation": "translation in ${mainName}"}]}\n\n` +
-    `Keep vocabulary and grammar appropriate to level "${req.level}".`;
+    shape +
+    `\n\nKeep vocabulary and grammar appropriate to level "${req.level}".` +
+    (req.translate ? "" : " Do not include any translations.");
 
   const raw = await chatCompletion([{ role: "user", content: prompt }], config);
   const parsed = parseStoryJson(raw);
@@ -115,7 +145,7 @@ export async function generateStory(
     title: parsed.title,
     languageName: targetName,
     level: req.level,
-    topic: req.topic,
+    prompt: req.prompt,
     sentences: parsed.sentences,
   };
 }
@@ -150,12 +180,15 @@ function escapeYaml(s: string): string {
 }
 
 export function storyNotePath(folder: string, title: string): string {
-  const name = sanitizeFilename(title, "story");
   const base = folder ? `${folder}/Stories` : "Stories";
-  return `${base}/${name}.md`;
+  return `${base}/${sanitizeFilename(title, "story")}.md`;
 }
 
-export function buildStoryNoteContent(deckTag: string, story: Story): string {
+export function buildStoryNoteContent(
+  deckTag: string,
+  story: Story,
+  cards: string[]
+): string {
   const lines: string[] = [];
   lines.push("---");
   lines.push("tags:");
@@ -163,8 +196,8 @@ export function buildStoryNoteContent(deckTag: string, story: Story): string {
   lines.push("type: story");
   lines.push(`targetLanguage: "${escapeYaml(story.languageName)}"`);
   lines.push(`level: "${escapeYaml(story.level)}"`);
-  if (story.topic) {
-    lines.push(`topic: "${escapeYaml(story.topic)}"`);
+  if (story.prompt) {
+    lines.push(`prompt: "${escapeYaml(story.prompt)}"`);
   }
   lines.push("---");
   lines.push("");
@@ -174,12 +207,18 @@ export function buildStoryNoteContent(deckTag: string, story: Story): string {
   for (const s of story.sentences) {
     lines.push(s.text);
     lines.push("");
-    lines.push(`> ${s.translation}`);
-    lines.push("");
+    if (s.translation) {
+      lines.push(`> ${s.translation}`);
+      lines.push("");
+    }
   }
 
   lines.push("## Flashcards");
   lines.push("");
+  for (const card of cards) {
+    lines.push(card);
+    lines.push("");
+  }
   return lines.join("\n");
 }
 
@@ -187,7 +226,8 @@ export async function saveStory(
   vault: Vault,
   folder: string,
   story: Story,
-  deckTag: string
+  deckTag: string,
+  cards: string[]
 ): Promise<string> {
   const path = storyNotePath(folder, story.title);
   const dir = path.slice(0, path.lastIndexOf("/"));
@@ -195,7 +235,7 @@ export async function saveStory(
     await vault.createFolder(dir);
   }
 
-  const content = buildStoryNoteContent(deckTag, story);
+  const content = buildStoryNoteContent(deckTag, story, cards);
   await vault.create(path, content);
   return path;
 }

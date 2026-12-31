@@ -67,7 +67,7 @@ export const LANGUAGES: Record<string, string> = {
   ar: "Arabic",
 };
 
-const PROVIDERS: Record<string, string> = {
+export const PROVIDERS: Record<string, string> = {
   openai: "OpenAI",
   deepseek: "DeepSeek",
   anthropic: "Anthropic (Claude)",
