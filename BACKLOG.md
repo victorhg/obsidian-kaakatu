@@ -37,8 +37,10 @@ item to the top "Done" section when it ships.
 
 - [ ] **Word-level known/unknown highlighting** (LingQ-style) — blue / yellow /
       plain word tracking across all content.
-- [ ] **Audio cards + TTS voice mining** — native sentence audio (or Edge-TTS)
-      on card answers.
+- [x] **TTS playback + audio shadowing** — browser / Google / OpenAI-compatible
+      providers, settings + test, 🔊 loop button in the Studio.
+- [ ] **Audio on card answers** — attach a generated mp3 to harvested cards
+      (needs a file-producing provider: Google / OpenAI-compatible).
 - [ ] **Full-transcript list view** — dual-language columns + auto-scroll
       (vs. one-phrase now).
 - [ ] **Deck export** — Anki `.apkg`, CSV, Markdown.

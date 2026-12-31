@@ -51,6 +51,12 @@ See `PRD.md` (product), `obsidian-plugin-plan.html` (full research/plan), and
 - **Analyze note** (`src/analyze.ts`): offline n-gram vocabulary analysis (no
   pinyin), writes `Lang Review - <Note>.md` under `<notesFolder>/Analysis/`;
   optionally enriched with AI summary + difficulty.
+- **TTS** (`src/tts.ts`): browser speech (default) / Google / OpenAI-compatible
+  providers, mirroring SR's `ttsProvider`/`ttsVoice`/`ttsBaseUrl`/`ttsApiKey`/
+  `ttsModel` config. Browser speech produces no file (can't be embedded on cards).
+- **Transcript language** (`src/transcript.ts`): native-language detection
+  (auto-generated `asr` track, else title script) + Simplified preference +
+  Hanzi validation (skip pinyin), plus a per-video language picker in the view.
 - **Desktop-only** (`isDesktopOnly: true`) for v1.
 - **Tooling:** esbuild (CJS), TypeScript via `tsc -noEmit -skipLibCheck`.
   `main.js` is git-ignored build output.
@@ -77,6 +83,10 @@ See `PRD.md` (product), `obsidian-plugin-plan.html` (full research/plan), and
 - ✅ Analyze this flashcards note (`src/analyze.ts` — one note in, a "Lang Review"
   report out: card count, exact duplicates, recurring vocab via n-gram heuristic,
   dead "remove" markers, plus AI difficulty + one-paragraph summary)
+- ✅ TTS playback + audio shadowing (`src/tts.ts` — browser/Google/OpenAI-compatible,
+  settings + test, 🔊 loop button in the Studio)
+- ✅ Transcript language: native detection (asr + title script) + language picker
+  (fixes wrong-track loads like pinyin / Arabic-translation)
 - ✅ Read this note (`src/read.ts` — experimental side-panel reading view: extract
   sentences, PinyinPop hover, per-sentence 🌱 harvest. Under evaluation.)
 - ⬜ later: word-tracking, audio/TTS, exports (see `future-features.html`)

@@ -7,8 +7,10 @@ import {
 } from "obsidian";
 import type KaakatuPlugin from "./main";
 import { chatCompletion } from "./ai";
+import { TTS } from "./tts";
 
 export type CardFormat = "multi-line" | "single-line";
+export type TtsProvider = "browser" | "google" | "openai-compatible";
 
 export interface KaakatuSettings {
   /** Learner's base language, as a language code (e.g. "en"). Translation target. */
@@ -31,6 +33,13 @@ export interface KaakatuSettings {
   aiTranslate: boolean;
   aiGrammar: boolean;
   aiStory: boolean;
+
+  // ── TTS (audio) ─────────────────────────────────────────────────
+  ttsProvider: TtsProvider;
+  ttsVoice: string;
+  ttsBaseUrl: string;
+  ttsApiKey: string;
+  ttsModel: string;
 }
 
 export const DEFAULT_SETTINGS: KaakatuSettings = {
@@ -47,6 +56,12 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   aiTranslate: false,
   aiGrammar: false,
   aiStory: false,
+
+  ttsProvider: "browser",
+  ttsVoice: "",
+  ttsBaseUrl: "http://localhost:8880/v1",
+  ttsApiKey: "",
+  ttsModel: "kokoro",
 };
 
 export const LANGUAGES: Record<string, string> = {
@@ -182,6 +197,55 @@ export class KaakatuSettingTab extends PluginSettingTab {
       },
 
       {
+        type: "group",
+        heading: "TTS (audio)",
+        items: [
+          {
+            name: "Provider",
+            desc: "Text-to-speech engine for audio playback and shadowing.",
+            control: {
+              type: "dropdown",
+              key: "ttsProvider",
+              options: {
+                browser: "Browser speech (free)",
+                google: "Google Translate (free)",
+                "openai-compatible": "OpenAI-compatible server",
+              },
+            },
+          },
+          {
+            name: "Voice",
+            desc: "Optional voice name (browser voice, or server voice id).",
+            control: { type: "text", key: "ttsVoice", placeholder: "auto" },
+          },
+          {
+            name: "Base URL",
+            desc: "Server base URL (OpenAI-compatible provider only).",
+            control: {
+              type: "text",
+              key: "ttsBaseUrl",
+              placeholder: "http://localhost:8880/v1",
+            },
+          },
+          {
+            name: "API key",
+            desc: "Server API key, if required.",
+            control: { type: "text", key: "ttsApiKey", placeholder: "" },
+          },
+          {
+            name: "Model",
+            desc: "Model name (e.g. kokoro, tts-1).",
+            control: { type: "text", key: "ttsModel", placeholder: "kokoro" },
+          },
+          {
+            name: "Test TTS",
+            desc: "Play a short sample with the current provider.",
+            action: () => void this.testTTS(),
+          },
+        ],
+      },
+
+      {
         type: "page",
         name: "About",
         page: () => new AboutPage(this.plugin),
@@ -220,6 +284,11 @@ export class KaakatuSettingTab extends PluginSettingTab {
         12000
       );
     }
+  }
+
+  private async testTTS() {
+    new Notice("Kaakatu: testing TTS…");
+    await TTS.speak(this.app, "Hello, this is Kaakatu.", this.plugin.settings);
   }
 }
 

@@ -1,6 +1,7 @@
 import { ItemView, WorkspaceLeaf, setIcon, MarkdownRenderer, Notice } from "obsidian";
-import { fetchTranscript, TranscriptSegment, fetchVideoMeta } from "./transcript";
+import { fetchTranscript, TranscriptSegment, fetchVideoMeta, LanguageTrack } from "./transcript";
 import { appendSeed, Seed } from "./cards";
+import { TTS } from "./tts";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_KAAKATU = "kaakatu-view";
@@ -65,10 +66,15 @@ export class KaakatuView extends ItemView {
   private videoChannel = "";
   private targetLanguage = "";
   private pendingSeek: number | null = null;
+  private availableLanguages: LanguageTrack[] = [];
+  private selectedLang = "";
+  private langSelectEl: HTMLSelectElement;
 
   private isShadowing = false;
   private shadowingOffset: number | null = null;
   private shadowTimer: number | null = null;
+  private isAudioShadowing = false;
+  private shadowingAudioOffset: number | null = null;
 
   constructor(leaf: WorkspaceLeaf, private plugin: KaakatuPlugin) {
     super(leaf);
@@ -93,6 +99,12 @@ export class KaakatuView extends ItemView {
 
     const header = container.createDiv({ cls: "lg-header" });
     header.createEl("h4", { text: "Kaakatu — Language Garden Studio" });
+
+    this.langSelectEl = header.createEl("select", { cls: "lg-lang-select" });
+    this.langSelectEl.style.display = "none";
+    this.langSelectEl.addEventListener("change", () => {
+      void this.changeLanguage(this.langSelectEl.value);
+    });
 
     const form = container.createEl("form", { cls: "lg-url-form" });
     form.addEventListener("submit", (e) => {
@@ -119,6 +131,7 @@ export class KaakatuView extends ItemView {
   async onClose() {
     this.stopTracking();
     this.stopShadowing();
+    this.stopAudioShadowing();
     if (this.player && typeof this.player.destroy === "function") {
       this.player.destroy();
       this.player = null;
@@ -146,6 +159,7 @@ export class KaakatuView extends ItemView {
    */
   public async loadVideoById(id: string, startSeconds?: number) {
     this.stopShadowing();
+    this.stopAudioShadowing();
     this.pendingSeek = startSeconds ?? null;
 
     this.transcript = [];
@@ -172,6 +186,8 @@ export class KaakatuView extends ItemView {
       const result = await fetchTranscript(id);
       this.transcript = result.segments;
       this.targetLanguage = result.languageName;
+      this.availableLanguages = result.availableTracks;
+      this.renderLanguageSelect(result.languageCode);
       if (this.transcript.length) {
         this.activeIndex = 0;
         this.renderNowPlaying();
@@ -358,6 +374,22 @@ export class KaakatuView extends ItemView {
     setIcon(plantBtn, "sprout");
     plantBtn.addEventListener("click", () => void this.plantSeed());
 
+    const isAudioLooping =
+      this.isAudioShadowing && this.shadowingAudioOffset === seg.offset;
+    const audioBtn = actions.createEl("button", { cls: "lg-replay-btn" });
+    audioBtn.setAttribute("type", "button");
+    audioBtn.setAttribute(
+      "aria-label",
+      isAudioLooping ? "Stop audio shadowing" : "Shadow with audio (loop)"
+    );
+    audioBtn.setAttribute(
+      "title",
+      isAudioLooping ? "Stop audio shadowing" : "Shadow with audio (loop)"
+    );
+    setIcon(audioBtn, "volume-2");
+    if (isAudioLooping) audioBtn.addClass("lg-shadowing-active");
+    audioBtn.addEventListener("click", () => this.toggleAudioShadowing(seg));
+
     const isLooping = this.isShadowing && this.shadowingOffset === seg.offset;
 
     const replayBtn = actions.createEl("button", { cls: "lg-replay-btn" });
@@ -430,6 +462,78 @@ export class KaakatuView extends ItemView {
     }
     if (this.player && typeof this.player.pauseVideo === "function") {
       this.player.pauseVideo();
+    }
+  }
+
+  private toggleAudioShadowing(seg: TranscriptSegment) {
+    if (this.isAudioShadowing && this.shadowingAudioOffset === seg.offset) {
+      this.stopAudioShadowing();
+    } else {
+      this.stopAudioShadowing();
+      this.isAudioShadowing = true;
+      this.shadowingAudioOffset = seg.offset;
+      void this.audioShadowLoop(seg);
+    }
+    this.renderNowPlaying();
+  }
+
+  /** Loop the TTS audio of a phrase with a 1s gap (audio shadowing). */
+  private async audioShadowLoop(seg: TranscriptSegment) {
+    while (this.isAudioShadowing && this.shadowingAudioOffset === seg.offset) {
+      await TTS.speak(this.app, seg.text, this.plugin.settings);
+      if (!this.isAudioShadowing || this.shadowingAudioOffset !== seg.offset) {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+
+  private stopAudioShadowing() {
+    this.isAudioShadowing = false;
+    this.shadowingAudioOffset = null;
+    TTS.stop();
+  }
+
+  private renderLanguageSelect(selectedCode: string) {
+    const sel = this.langSelectEl;
+    if (!sel) return;
+    sel.empty();
+
+    if (this.availableLanguages.length <= 1) {
+      sel.style.display = "none";
+      return;
+    }
+
+    sel.style.display = "";
+    for (const l of this.availableLanguages) {
+      const opt = document.createElement("option");
+      opt.value = l.code;
+      opt.text = l.name || l.code;
+      sel.appendChild(opt);
+    }
+    sel.value = selectedCode || this.availableLanguages[0]?.code || "";
+  }
+
+  private async changeLanguage(lang: string) {
+    if (!this.videoId || !lang) return;
+    this.selectedLang = lang;
+
+    try {
+      const result = await fetchTranscript(this.videoId, lang);
+      this.transcript = result.segments;
+      this.targetLanguage = result.languageName;
+      this.loadedTranslations = {};
+      this.activeIndex = 0;
+      this.renderNowPlaying();
+      this.showNotice(
+        `${this.transcript.length} lines (${result.languageName}).`,
+        "info"
+      );
+    } catch (err) {
+      this.showNotice(
+        err instanceof Error ? err.message : "Failed to fetch transcript.",
+        "error"
+      );
     }
   }
 

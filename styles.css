@@ -7,8 +7,20 @@
   overflow-y: auto;
 }
 
+.lg-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .lg-header h4 {
   margin: 0;
+}
+
+.lg-lang-select {
+  max-width: 180px;
+  flex: none;
 }
 
 .lg-url-form {
