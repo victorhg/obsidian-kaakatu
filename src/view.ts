@@ -591,6 +591,7 @@ export class KaakatuView extends ItemView {
           seedTags: this.plugin.settings.seedTags,
           cardFormat: this.plugin.settings.cardFormat,
           includeSourceLink: this.plugin.settings.includeSourceLink,
+          audioOnQuestion: this.plugin.settings.audioOnQuestion,
         },
         audio ?? undefined
       );

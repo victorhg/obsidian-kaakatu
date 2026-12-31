@@ -21,9 +21,17 @@ import { buildCardMarkdown, appendCardToNote } from "./cards";
 import { translate } from "./translate";
 import { TTS } from "./tts";
 import { analyzeContent, saveAnalysis, parseFronts } from "./analyze";
+import { ListenModal, ListenStats } from "./listen";
 
 export default class KaakatuPlugin extends Plugin {
   settings: KaakatuSettings;
+  listenStats: ListenStats = {
+    totalPlays: 0,
+    totalReveals: 0,
+    totalSkips: 0,
+    totalShadows: 0,
+    sessions: 0,
+  };
 
   async onload() {
     await this.loadSettings();
@@ -44,6 +52,10 @@ export default class KaakatuPlugin extends Plugin {
 
     this.addRibbonIcon("feather", "Write a story", () => {
       void this.generateStoryFlow();
+    });
+
+    this.addRibbonIcon("headphones", "Audio playlist", () => {
+      void this.openAudioPlaylist();
     });
 
     this.addCommand({
@@ -82,6 +94,12 @@ export default class KaakatuPlugin extends Plugin {
       callback: () => void this.openReadView(),
     });
 
+    this.addCommand({
+      id: "audio-playlist",
+      name: "Audio playlist",
+      callback: () => void this.openAudioPlaylist(),
+    });
+
     // Deep-link support: obsidian://kaakatu?v=VIDEO_ID&t=SECONDS opens the
     // Studio at the exact timestamp (used by the flashcard source links).
     this.registerObsidianProtocolHandler("kaakatu", async (params) => {
@@ -101,11 +119,33 @@ export default class KaakatuPlugin extends Plugin {
   }
 
   async loadSettings() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    const data = (await this.loadData()) as any;
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, data);
+    this.listenStats = Object.assign(
+      { totalPlays: 0, totalReveals: 0, totalSkips: 0, totalShadows: 0, sessions: 0 },
+      data?.listenStats
+    );
   }
 
   async saveSettings() {
-    await this.saveData(this.settings);
+    await this.saveData({ ...this.settings, listenStats: this.listenStats });
+  }
+
+  recordListenStat(key: "plays" | "reveals" | "skips" | "shadows") {
+    if (key === "plays") this.listenStats.totalPlays++;
+    else if (key === "reveals") this.listenStats.totalReveals++;
+    else if (key === "skips") this.listenStats.totalSkips++;
+    else if (key === "shadows") this.listenStats.totalShadows++;
+    void this.saveSettings();
+  }
+
+  startListenSession() {
+    this.listenStats.sessions++;
+    void this.saveSettings();
+  }
+
+  private openAudioPlaylist() {
+    new ListenModal(this.app, this).open();
   }
 
   getApiKey(): string {
@@ -271,7 +311,8 @@ export default class KaakatuPlugin extends Plugin {
       translation || undefined,
       this.settings.includeSourceLink ? `[[${file.basename}]]` : undefined,
       this.settings.cardFormat,
-      audio ?? undefined
+      audio ?? undefined,
+      this.settings.audioOnQuestion
     );
 
     try {

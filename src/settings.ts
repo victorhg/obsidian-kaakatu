@@ -42,6 +42,7 @@ export interface KaakatuSettings {
   ttsModel: string;
   attachAudioToCards: boolean;
   audioMaxCacheMb: number;
+  audioOnQuestion: boolean;
 }
 
 export const DEFAULT_SETTINGS: KaakatuSettings = {
@@ -66,6 +67,7 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   ttsModel: "kokoro",
   attachAudioToCards: false,
   audioMaxCacheMb: 50,
+  audioOnQuestion: false,
 };
 
 export const LANGUAGES: Record<string, string> = {
@@ -257,6 +259,11 @@ export class KaakatuSettingTab extends PluginSettingTab {
               max: 500,
               step: 10,
             },
+          },
+          {
+            name: "Audio on question side",
+            desc: "Put the audio embed on the card's front (audio-first recall) instead of the answer.",
+            control: { type: "toggle", key: "audioOnQuestion" },
           },
           {
             name: "Test TTS",

@@ -232,6 +232,46 @@
   flex: none;
 }
 
+/* Audio playlist modal */
+.kaakatu-listen {
+  padding: 16px;
+  min-width: 320px;
+}
+
+.kaakatu-listen h2 {
+  margin: 0 0 12px;
+}
+
+.kaakatu-listen-counter {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.kaakatu-listen-phrase {
+  font-size: 22px;
+  line-height: 1.5;
+  margin-bottom: 8px;
+  overflow-wrap: break-word;
+}
+
+.kaakatu-listen-back {
+  color: var(--text-muted);
+  font-size: 15px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: var(--background-secondary);
+  border-radius: 8px;
+  overflow-wrap: break-word;
+}
+
+.kaakatu-listen-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
 .lg-np-text {
   font-size: 22px;
   line-height: 1.45;

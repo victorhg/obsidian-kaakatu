@@ -142,7 +142,8 @@ export class ReadView extends ItemView {
         ? `[[${this.sourceName}]]`
         : undefined,
       this.plugin.settings.cardFormat,
-      audio ?? undefined
+      audio ?? undefined,
+      this.plugin.settings.audioOnQuestion
     );
 
     try {

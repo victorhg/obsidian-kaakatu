@@ -19,6 +19,11 @@ item to the top "Done" section when it ships.
 - [x] P8 — AI translation upgrade + grammar explanation command
 - [x] Analyze this flashcards note — "Lang Review" report (duplicates, recurring
       vocab, dead markers, AI difficulty + summary)
+- [x] TTS playback + audio shadowing (browser / Google / OpenAI-compatible)
+- [x] Audio on card answers (attach mp3, size-capped cache)
+- [x] Audio on question side (option — audio on the card's front)
+- [x] Audio playlists (review modal: reveal meaning, continuous/shadow play,
+      click tracking for a future stats page)
 
 ---
 
@@ -37,10 +42,6 @@ item to the top "Done" section when it ships.
 
 - [ ] **Word-level known/unknown highlighting** (LingQ-style) — blue / yellow /
       plain word tracking across all content.
-- [x] **TTS playback + audio shadowing** — browser / Google / OpenAI-compatible
-      providers, settings + test, 🔊 loop button in the Studio.
-- [x] **Audio on card answers** — attach a generated mp3 to harvested cards
-      (opt-in toggle; size-capped with oldest-first eviction).
 - [ ] **Full-transcript list view** — dual-language columns + auto-scroll
       (vs. one-phrase now).
 - [ ] **Deck export** — Anki `.apkg`, CSV, Markdown.
@@ -52,11 +53,12 @@ item to the top "Done" section when it ships.
 - [ ] **More content sources** — podcasts (Whisper), Netflix subtitles, web
       articles, ebooks / PDFs.
 - [ ] **AI tutor / voice conversation** — spoken AI partner (text model + TTS).
-- [ ] **Audio playlists** — commute listening of harvested phrases.
-- [ ] **Video clip extraction** — native audio via ffmpeg / yt-dlp (desktop, heavy).
 - [ ] **Shareable knowledge islands** — publish / fork themed decks (from Kaakatu web).
 - [ ] **Level placement tests** — HSK / JLPT / TOPIK / CEFR quizzes.
-- [ ] **Insights dashboard** — recall/lapse stats, streaks, coverage.
+- [ ] **Insights dashboard** — recall/lapse stats, streaks, coverage, listen stats.
+
+> **Deferred (future):** native audio clips via ffmpeg/yt-dlp (video clip
+> extraction) — revisit later; too heavy for now.
 
 ## ⚙️ Polish / release
 

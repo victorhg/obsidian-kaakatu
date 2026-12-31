@@ -56,7 +56,10 @@ See `PRD.md` (product), `obsidian-plugin-plan.html` (full research/plan), and
   `ttsModel` config. Browser speech produces no file (can't be embedded on cards).
   Card audio (`attachAudioToCards`, default off) is saved to
   `<notesFolder>/audio/` and size-capped (`audioMaxCacheMb`, default 50) with
-  oldest-first eviction.
+  oldest-first eviction; `audioOnQuestion` puts it on the card's front.
+- **Audio playlist** (`src/listen.ts`): scans the vault for flashcards, plays
+  them as a review modal (reveal meaning, continuous / shadow play), and records
+  clicks into `listenStats` (in `data.json`) for a future stats page.
 - **Transcript language** (`src/transcript.ts`): native-language detection
   (auto-generated `asr` track, else title script) + Simplified preference +
   Hanzi validation (skip pinyin), plus a per-video language picker in the view.
@@ -90,6 +93,9 @@ See `PRD.md` (product), `obsidian-plugin-plan.html` (full research/plan), and
   settings + test, 🔊 loop button in the Studio)
 - ✅ Audio on card answers (`attachAudioToCards` toggle, vault audio folder,
   size cap `audioMaxCacheMb` with oldest-first eviction)
+- ✅ Audio on question side (`audioOnQuestion` — audio on the card's front)
+- ✅ Audio playlists (`src/listen.ts` — review modal, reveal/continuous/shadow,
+  click tracking into `listenStats`)
 - ✅ Transcript language: native detection (asr + title script) + language picker
   (fixes wrong-track loads like pinyin / Arabic-translation)
 - ✅ Read this note (`src/read.ts` — experimental side-panel reading view: extract

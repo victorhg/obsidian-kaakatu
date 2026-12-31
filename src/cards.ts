@@ -20,6 +20,7 @@ export interface CardOptions {
   seedTags: string;
   cardFormat: CardFormat;
   includeSourceLink: boolean;
+  audioOnQuestion: boolean;
 }
 
 function fmtTime(seconds: number): string {
@@ -39,16 +40,20 @@ export function buildFlashcard(
   opts: CardOptions,
   audio?: string
 ): string {
-  const backParts: string[] = [];
-  if (seed.translation) backParts.push(seed.translation);
-  if (opts.includeSourceLink) backParts.push(sourceLink(seed));
-  if (audio) backParts.push(audio);
+  const baseBack: string[] = [];
+  if (seed.translation) baseBack.push(seed.translation);
+  if (opts.includeSourceLink) baseBack.push(sourceLink(seed));
 
   if (opts.cardFormat === "single-line") {
-    return `${seed.phrase}::${backParts.join(" ")}`;
+    if (audio) baseBack.push(audio);
+    return `${seed.phrase}::${baseBack.join(" ")}`;
   }
-  // Multi-line card: front, then the "?" separator on its own line, then back.
-  return `${seed.phrase}\n?\n${backParts.join("\n")}`;
+
+  const backParts = [...baseBack];
+  if (!opts.audioOnQuestion && audio) backParts.push(audio);
+  const frontParts = [seed.phrase];
+  if (opts.audioOnQuestion && audio) frontParts.push(audio);
+  return `${frontParts.join("\n")}\n?\n${backParts.join("\n")}`;
 }
 
 /**
@@ -60,17 +65,23 @@ export function buildCardMarkdown(
   translation: string | undefined,
   sourceLinkText: string | undefined,
   cardFormat: CardFormat,
-  audio?: string
+  audio?: string,
+  audioOnQuestion = false
 ): string {
-  const backParts: string[] = [];
-  if (translation) backParts.push(translation);
-  if (sourceLinkText) backParts.push(sourceLinkText);
-  if (audio) backParts.push(audio);
+  const baseBack: string[] = [];
+  if (translation) baseBack.push(translation);
+  if (sourceLinkText) baseBack.push(sourceLinkText);
 
   if (cardFormat === "single-line") {
-    return `${phrase}::${backParts.join(" ")}`;
+    if (audio) baseBack.push(audio);
+    return `${phrase}::${baseBack.join(" ")}`;
   }
-  return `${phrase}\n?\n${backParts.join("\n")}`;
+
+  const backParts = [...baseBack];
+  if (!audioOnQuestion && audio) backParts.push(audio);
+  const frontParts = [phrase];
+  if (audioOnQuestion && audio) frontParts.push(audio);
+  return `${frontParts.join("\n")}\n?\n${backParts.join("\n")}`;
 }
 
 /**
