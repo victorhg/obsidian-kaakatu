@@ -40,6 +40,8 @@ export interface KaakatuSettings {
   ttsBaseUrl: string;
   ttsApiKey: string;
   ttsModel: string;
+  attachAudioToCards: boolean;
+  audioMaxCacheMb: number;
 }
 
 export const DEFAULT_SETTINGS: KaakatuSettings = {
@@ -62,6 +64,8 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   ttsBaseUrl: "http://localhost:8880/v1",
   ttsApiKey: "",
   ttsModel: "kokoro",
+  attachAudioToCards: false,
+  audioMaxCacheMb: 50,
 };
 
 export const LANGUAGES: Record<string, string> = {
@@ -237,6 +241,22 @@ export class KaakatuSettingTab extends PluginSettingTab {
             name: "Model",
             desc: "Model name (e.g. kokoro, tts-1).",
             control: { type: "text", key: "ttsModel", placeholder: "kokoro" },
+          },
+          {
+            name: "Attach audio to cards",
+            desc: "Save the generated audio into the vault and embed it on harvested flashcards (opt-in; uses vault space).",
+            control: { type: "toggle", key: "attachAudioToCards" },
+          },
+          {
+            name: "Max audio cache",
+            desc: "Maximum total size of stored audio (MB). Oldest files are removed first when exceeded.",
+            control: {
+              type: "slider",
+              key: "audioMaxCacheMb",
+              min: 10,
+              max: 500,
+              step: 10,
+            },
           },
           {
             name: "Test TTS",

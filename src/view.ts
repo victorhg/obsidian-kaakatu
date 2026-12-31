@@ -576,6 +576,12 @@ export class KaakatuView extends ItemView {
     };
 
     try {
+      const audio = await TTS.generateCardAudio(
+        this.app,
+        seed.phrase,
+        this.plugin.settings
+      );
+
       const path = await appendSeed(
         this.app.vault,
         this.plugin.settings.notesFolder,
@@ -585,7 +591,8 @@ export class KaakatuView extends ItemView {
           seedTags: this.plugin.settings.seedTags,
           cardFormat: this.plugin.settings.cardFormat,
           includeSourceLink: this.plugin.settings.includeSourceLink,
-        }
+        },
+        audio ?? undefined
       );
       new Notice(`Kaakatu: planted "${seed.phrase}" → ${path}`);
     } catch (err) {

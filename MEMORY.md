@@ -54,6 +54,9 @@ See `PRD.md` (product), `obsidian-plugin-plan.html` (full research/plan), and
 - **TTS** (`src/tts.ts`): browser speech (default) / Google / OpenAI-compatible
   providers, mirroring SR's `ttsProvider`/`ttsVoice`/`ttsBaseUrl`/`ttsApiKey`/
   `ttsModel` config. Browser speech produces no file (can't be embedded on cards).
+  Card audio (`attachAudioToCards`, default off) is saved to
+  `<notesFolder>/audio/` and size-capped (`audioMaxCacheMb`, default 50) with
+  oldest-first eviction.
 - **Transcript language** (`src/transcript.ts`): native-language detection
   (auto-generated `asr` track, else title script) + Simplified preference +
   Hanzi validation (skip pinyin), plus a per-video language picker in the view.
@@ -85,6 +88,8 @@ See `PRD.md` (product), `obsidian-plugin-plan.html` (full research/plan), and
   dead "remove" markers, plus AI difficulty + one-paragraph summary)
 - ✅ TTS playback + audio shadowing (`src/tts.ts` — browser/Google/OpenAI-compatible,
   settings + test, 🔊 loop button in the Studio)
+- ✅ Audio on card answers (`attachAudioToCards` toggle, vault audio folder,
+  size cap `audioMaxCacheMb` with oldest-first eviction)
 - ✅ Transcript language: native detection (asr + title script) + language picker
   (fixes wrong-track loads like pinyin / Arabic-translation)
 - ✅ Read this note (`src/read.ts` — experimental side-panel reading view: extract

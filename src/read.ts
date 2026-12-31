@@ -7,6 +7,7 @@ import {
   setIcon,
 } from "obsidian";
 import { buildCardMarkdown, appendCardToNote } from "./cards";
+import { TTS } from "./tts";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_READ = "kaakatu-read-view";
@@ -129,13 +130,19 @@ export class ReadView extends ItemView {
     if (!this.sourcePath) return;
 
     const translation = await this.plugin.translateText(sentence);
+    const audio = await TTS.generateCardAudio(
+      this.app,
+      sentence,
+      this.plugin.settings
+    );
     const card = buildCardMarkdown(
       sentence,
       translation || undefined,
       this.plugin.settings.includeSourceLink
         ? `[[${this.sourceName}]]`
         : undefined,
-      this.plugin.settings.cardFormat
+      this.plugin.settings.cardFormat,
+      audio ?? undefined
     );
 
     try {

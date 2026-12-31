@@ -34,10 +34,15 @@ export function sourceLink(seed: Seed): string {
 }
 
 /** Build the flashcard Markdown in the Spaced Repetition plugin's syntax. */
-export function buildFlashcard(seed: Seed, opts: CardOptions): string {
+export function buildFlashcard(
+  seed: Seed,
+  opts: CardOptions,
+  audio?: string
+): string {
   const backParts: string[] = [];
   if (seed.translation) backParts.push(seed.translation);
   if (opts.includeSourceLink) backParts.push(sourceLink(seed));
+  if (audio) backParts.push(audio);
 
   if (opts.cardFormat === "single-line") {
     return `${seed.phrase}::${backParts.join(" ")}`;
@@ -54,11 +59,13 @@ export function buildCardMarkdown(
   phrase: string,
   translation: string | undefined,
   sourceLinkText: string | undefined,
-  cardFormat: CardFormat
+  cardFormat: CardFormat,
+  audio?: string
 ): string {
   const backParts: string[] = [];
   if (translation) backParts.push(translation);
   if (sourceLinkText) backParts.push(sourceLinkText);
+  if (audio) backParts.push(audio);
 
   if (cardFormat === "single-line") {
     return `${phrase}::${backParts.join(" ")}`;
@@ -150,10 +157,11 @@ export async function appendSeed(
   vault: Vault,
   folder: string,
   seed: Seed,
-  opts: CardOptions
+  opts: CardOptions,
+  audio?: string
 ): Promise<string> {
   const path = notePathFor(folder, seed);
-  const card = buildFlashcard(seed, opts);
+  const card = buildFlashcard(seed, opts, audio);
 
   const existing = vault.getAbstractFileByPath(path);
   if (existing instanceof TFile) {

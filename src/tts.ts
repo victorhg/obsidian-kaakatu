@@ -47,13 +47,53 @@ export class TTS {
     const cleaned = this.cleanText(text);
     this.stop();
 
-    if (settings.ttsProvider === "google") {
-      await this.speakGoogle(app, cleaned);
-    } else if (settings.ttsProvider === "openai-compatible") {
-      await this.speakOpenAiCompatible(app, cleaned, settings);
-    } else {
+    if (settings.ttsProvider === "browser") {
       await this.speakBrowser(cleaned, settings);
+      return;
     }
+
+    try {
+      const buffer = await this.loadOrFetch(
+        app,
+        this.audioKey(cleaned, settings),
+        () => this.fetchAudioBuffer(cleaned, settings)
+      );
+      await this.playBuffer(buffer);
+    } catch (e) {
+      new Notice(
+        `Kaakatu TTS failed: ${e instanceof Error ? e.message : e}`
+      );
+    }
+  }
+
+  /**
+   * Generate the TTS audio for a phrase and save it into the vault's audio
+   * folder, returning the `![[…]]` embed (or null if disabled / no file
+   * provider). Enforces the configured cache size cap.
+   */
+  static async generateCardAudio(
+    app: App,
+    text: string,
+    settings: KaakatuSettings
+  ): Promise<string | null> {
+    if (!settings.attachAudioToCards) return null;
+    if (settings.ttsProvider === "browser") return null;
+
+    const cleaned = this.cleanText(text);
+    const fileName = this.getCacheFileName(this.audioKey(cleaned, settings));
+    const dir = settings.notesFolder ? `${settings.notesFolder}/audio` : "audio";
+    const filePath = `${dir}/${fileName}`;
+
+    if (!(await app.vault.adapter.exists(filePath))) {
+      const buffer = await this.fetchAudioBuffer(cleaned, settings);
+      if (!(await app.vault.adapter.exists(dir))) {
+        await app.vault.adapter.mkdir(dir);
+      }
+      await app.vault.adapter.writeBinary(filePath, buffer);
+      await this.enforceAudioCap(app, dir, settings.audioMaxCacheMb);
+    }
+
+    return `![[${fileName}]]`;
   }
 
   private static speakBrowser(
@@ -90,6 +130,19 @@ export class TTS {
     });
   }
 
+  private static audioKey(text: string, settings: KaakatuSettings): string {
+    if (settings.ttsProvider === "google") {
+      return `google:${this.detectLang(text).split("-")[0]}:${text}`;
+    }
+    const base = (settings.ttsBaseUrl || "http://localhost:8880/v1").replace(
+      /\/$/,
+      ""
+    );
+    const voice = settings.ttsVoice || "default";
+    const model = settings.ttsModel || "kokoro";
+    return `oai:${base}:${model}:${voice}:${text}`;
+  }
+
   private static getCacheFileName(key: string): string {
     let hash = 0;
     for (let i = 0; i < key.length; i++) {
@@ -99,7 +152,39 @@ export class TTS {
     return `tts_${Math.abs(hash)}.mp3`;
   }
 
-  /** Return the cached audio for `key`, or fetch + cache it. */
+  /** Fetch the raw audio for the configured provider (no caching). */
+  private static async fetchAudioBuffer(
+    text: string,
+    settings: KaakatuSettings
+  ): Promise<ArrayBuffer> {
+    if (settings.ttsProvider === "google") {
+      const lang = this.detectLang(text).split("-")[0];
+      const url =
+        "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob" +
+        `&tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
+      const res = await requestUrl({ url });
+      return res.arrayBuffer;
+    }
+
+    const base = (settings.ttsBaseUrl || "http://localhost:8880/v1").replace(
+      /\/$/,
+      ""
+    );
+    const voice = settings.ttsVoice || "default";
+    const model = settings.ttsModel || "kokoro";
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (settings.ttsApiKey) headers.Authorization = `Bearer ${settings.ttsApiKey}`;
+
+    const res = await requestUrl({
+      url: `${base}/audio/speech`,
+      method: "POST",
+      headers,
+      body: JSON.stringify({ model, input: text, voice }),
+    });
+    return res.arrayBuffer;
+  }
+
+  /** Return cached audio for `key`, or fetch + cache it (plugin cache). */
   private static async loadOrFetch(
     app: App,
     key: string,
@@ -122,65 +207,37 @@ export class TTS {
     return buffer;
   }
 
-  private static async speakGoogle(app: App, text: string): Promise<void> {
-    try {
-      const lang = this.detectLang(text).split("-")[0];
-      const buffer = await this.loadOrFetch(
-        app,
-        `google:${lang}:${text}`,
-        async () => {
-          const url =
-            "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob" +
-            `&tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
-          const res = await requestUrl({ url });
-          return res.arrayBuffer;
-        }
-      );
-      await this.playBuffer(buffer);
-    } catch (e) {
-      new Notice(
-        `Kaakatu TTS (Google) failed: ${e instanceof Error ? e.message : e}`
-      );
-    }
-  }
-
-  private static async speakOpenAiCompatible(
+  /** Delete oldest audio files until the folder is under the size cap. */
+  private static async enforceAudioCap(
     app: App,
-    text: string,
-    settings: KaakatuSettings
+    dir: string,
+    maxMb: number
   ): Promise<void> {
     try {
-      const base = (settings.ttsBaseUrl || "http://localhost:8880/v1").replace(
-        /\/$/,
-        ""
-      );
-      const voice = settings.ttsVoice || "default";
-      const model = settings.ttsModel || "kokoro";
+      const listing = await app.vault.adapter.list(dir);
+      const entries: { name: string; size: number; mtime: number }[] = [];
 
-      const buffer = await this.loadOrFetch(
-        app,
-        `oai:${base}:${model}:${voice}:${text}`,
-        async () => {
-          const headers: Record<string, string> = {
-            "Content-Type": "application/json",
-          };
-          if (settings.ttsApiKey) {
-            headers.Authorization = `Bearer ${settings.ttsApiKey}`;
-          }
-          const res = await requestUrl({
-            url: `${base}/audio/speech`,
-            method: "POST",
-            headers,
-            body: JSON.stringify({ model, input: text, voice }),
-          });
-          return res.arrayBuffer;
+      for (const f of listing.files) {
+        try {
+          const stat = await app.vault.adapter.stat(`${dir}/${f}`);
+          entries.push({ name: f, size: stat?.size ?? 0, mtime: stat?.mtime ?? 0 });
+        } catch {
+          // ignore unreadable entries
         }
-      );
-      await this.playBuffer(buffer);
-    } catch (e) {
-      new Notice(
-        `Kaakatu TTS (server) failed: ${e instanceof Error ? e.message : e}`
-      );
+      }
+
+      let total = entries.reduce((s, e) => s + e.size, 0);
+      const maxBytes = maxMb * 1024 * 1024;
+      if (total <= maxBytes) return;
+
+      entries.sort((a, b) => a.mtime - b.mtime);
+      for (const e of entries) {
+        if (total <= maxBytes) break;
+        await app.vault.adapter.remove(`${dir}/${e.name}`);
+        total -= e.size;
+      }
+    } catch {
+      // best-effort
     }
   }
 

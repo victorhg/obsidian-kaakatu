@@ -39,8 +39,8 @@ item to the top "Done" section when it ships.
       plain word tracking across all content.
 - [x] **TTS playback + audio shadowing** — browser / Google / OpenAI-compatible
       providers, settings + test, 🔊 loop button in the Studio.
-- [ ] **Audio on card answers** — attach a generated mp3 to harvested cards
-      (needs a file-producing provider: Google / OpenAI-compatible).
+- [x] **Audio on card answers** — attach a generated mp3 to harvested cards
+      (opt-in toggle; size-capped with oldest-first eviction).
 - [ ] **Full-transcript list view** — dual-language columns + auto-scroll
       (vs. one-phrase now).
 - [ ] **Deck export** — Anki `.apkg`, CSV, Markdown.

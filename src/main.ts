@@ -19,6 +19,7 @@ import {
 import { StoryModal, StoryRequest, generateStory, saveStory } from "./story";
 import { buildCardMarkdown, appendCardToNote } from "./cards";
 import { translate } from "./translate";
+import { TTS } from "./tts";
 import { analyzeContent, saveAnalysis, parseFronts } from "./analyze";
 
 export default class KaakatuPlugin extends Plugin {
@@ -263,12 +264,14 @@ export default class KaakatuPlugin extends Plugin {
 
     const phrase = selection.replace(/\s+/g, " ").trim();
     const translation = await this.translateText(phrase);
+    const audio = await TTS.generateCardAudio(this.app, phrase, this.settings);
 
     const card = buildCardMarkdown(
       phrase,
       translation || undefined,
       this.settings.includeSourceLink ? `[[${file.basename}]]` : undefined,
-      this.settings.cardFormat
+      this.settings.cardFormat,
+      audio ?? undefined
     );
 
     try {
