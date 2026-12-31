@@ -165,6 +165,61 @@
   margin: 0 0 14px;
 }
 
+/* Read view */
+.kaakatu-read {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.kaakatu-read-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kaakatu-read-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.kaakatu-read-title {
+  font-weight: 700;
+}
+
+.kaakatu-read-count {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.kaakatu-read-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-secondary);
+}
+
+.kaakatu-read-text {
+  flex: 1;
+  line-height: 1.5;
+}
+
+.kaakatu-read-text p {
+  margin: 0;
+}
+
+.kaakatu-read-harvest {
+  flex: none;
+}
+
 .lg-np-text {
   font-size: 22px;
   line-height: 1.45;

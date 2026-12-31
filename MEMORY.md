@@ -77,7 +77,9 @@ See `PRD.md` (product), `obsidian-plugin-plan.html` (full research/plan), and
 - ✅ Analyze this flashcards note (`src/analyze.ts` — one note in, a "Lang Review"
   report out: card count, exact duplicates, recurring vocab via n-gram heuristic,
   dead "remove" markers, plus AI difficulty + one-paragraph summary)
-- ⬜ later: word-tracking, audio/TTS, read-any-note, exports (see `future-features.html`)
+- ✅ Read this note (`src/read.ts` — experimental side-panel reading view: extract
+  sentences, PinyinPop hover, per-sentence 🌱 harvest. Under evaluation.)
+- ⬜ later: word-tracking, audio/TTS, exports (see `future-features.html`)
 
 ## Gotchas
 

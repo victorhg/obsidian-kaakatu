@@ -1,5 +1,6 @@
 import { Plugin, WorkspaceLeaf, Notice, MarkdownView, TFile } from "obsidian";
 import { KaakatuView, VIEW_TYPE_KAAKATU } from "./view";
+import { ReadView, VIEW_TYPE_READ } from "./read";
 import {
   KaakatuSettings,
   DEFAULT_SETTINGS,
@@ -29,6 +30,11 @@ export default class KaakatuPlugin extends Plugin {
     this.registerView(
       VIEW_TYPE_KAAKATU,
       (leaf: WorkspaceLeaf) => new KaakatuView(leaf, this)
+    );
+
+    this.registerView(
+      VIEW_TYPE_READ,
+      (leaf: WorkspaceLeaf) => new ReadView(leaf, this)
     );
 
     this.addRibbonIcon("sprout", "Kaakatu — Language Garden Studio", () => {
@@ -67,6 +73,12 @@ export default class KaakatuPlugin extends Plugin {
       id: "analyze-note",
       name: "Analyze this flashcards note",
       callback: () => void this.analyzeActiveNote(),
+    });
+
+    this.addCommand({
+      id: "read-this-note",
+      name: "Read this note",
+      callback: () => void this.openReadView(),
     });
 
     // Deep-link support: obsidian://kaakatu?v=VIDEO_ID&t=SECONDS opens the
@@ -329,6 +341,33 @@ export default class KaakatuPlugin extends Plugin {
         12000
       );
     }
+  }
+
+  private async openReadView() {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!view || !view.file) {
+      new Notice("Kaakatu: open a note to read.");
+      return;
+    }
+
+    const readView = await this.activateReadView();
+    if (readView) {
+      await readView.loadNote(view.file);
+    }
+  }
+
+  async activateReadView(): Promise<ReadView | null> {
+    const { workspace } = this.app;
+    let leaf: WorkspaceLeaf | null =
+      workspace.getLeavesOfType(VIEW_TYPE_READ)[0] ?? null;
+    if (!leaf) {
+      leaf = workspace.getRightLeaf(false);
+    }
+    if (!leaf) return null;
+
+    await leaf.setViewState({ type: VIEW_TYPE_READ, active: true });
+    workspace.revealLeaf(leaf);
+    return leaf.view instanceof ReadView ? leaf.view : null;
   }
 
   async activateView(): Promise<KaakatuView | null> {
