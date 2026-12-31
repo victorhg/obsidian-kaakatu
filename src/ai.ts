@@ -174,3 +174,38 @@ export async function aiAssessDifficulty(
     cards.join("\n");
   return (await chatCompletion([{ role: "user", content: prompt }], cfg)).trim();
 }
+
+/** Identify the salient vocabulary in a sentence and wrap it in ==cloze==. */
+export async function aiMakeCloze(
+  sentence: string,
+  cfg: AiConfig
+): Promise<string | null> {
+  // Ask for the word only — more reliable than asking for ==markers==.
+  const prompt =
+    `Identify the single most important vocabulary word or short phrase in the ` +
+    `following sentence for a language learner to be tested on. ` +
+    `Return ONLY that word or phrase, exactly as it appears in the sentence — no ` +
+    `quotes, no explanation, no translation, no extra text.\n\nSentence: ${sentence}`;
+
+  const word = (await chatCompletion([{ role: "user", content: prompt }], cfg))
+    .trim()
+    .replace(/==/g, "")
+    .replace(/^["'“”]+|["'“”]+$/g, "")
+    .trim();
+
+  if (word && sentence.includes(word)) {
+    return sentence.replace(word, `==${word}==`);
+  }
+
+  // Retry: ask the model to mark the sentence itself.
+  const retry =
+    `Mark the key vocabulary word or phrase in this sentence by wrapping it in ` +
+    `double equals signs, like this example:\n` +
+    `Input: 他喜欢跑步。\nOutput: 他喜欢==跑步==。\n\n` +
+    `Now do the same for: ${sentence}`;
+  const marked = (
+    await chatCompletion([{ role: "user", content: retry }], cfg)
+  ).trim();
+
+  return marked.includes("==") ? marked : null;
+}

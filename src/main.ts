@@ -15,6 +15,7 @@ import {
   aiExplainGrammar,
   aiSummarizeCards,
   aiAssessDifficulty,
+  aiMakeCloze,
 } from "./ai";
 import { StoryModal, StoryRequest, generateStory, saveStory } from "./story";
 import { buildCardMarkdown, appendCardToNote } from "./cards";
@@ -80,6 +81,12 @@ export default class KaakatuPlugin extends Plugin {
       id: "explain-grammar",
       name: "Explain grammar for selection",
       callback: () => void this.explainGrammar(),
+    });
+
+    this.addCommand({
+      id: "ai-cloze",
+      name: "AI cloze this phrase",
+      callback: () => void this.aiClozeSelection(),
     });
 
     this.addCommand({
@@ -326,6 +333,53 @@ export default class KaakatuPlugin extends Plugin {
     } catch (err) {
       new Notice(
         `Kaakatu: failed to plant — ${err instanceof Error ? err.message : err}`
+      );
+    }
+  }
+
+  private async aiClozeSelection() {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!view || !view.file) {
+      new Notice("Kaakatu: open a note first.");
+      return;
+    }
+
+    const selection = view.editor.getSelection().trim();
+    if (!selection) {
+      new Notice("Kaakatu: select a sentence first.");
+      return;
+    }
+
+    if (!this.getApiKey() && this.settings.aiProvider !== "local") {
+      new Notice("Kaakatu: set an API key in Settings → Kaakatu → AI first.", 8000);
+      return;
+    }
+
+    const working = new Notice("Kaakatu: creating cloze…", 0);
+    try {
+      const cloze = await aiMakeCloze(selection, this.resolveAi());
+      if (!cloze) {
+        working.hide();
+        new Notice(
+          "Kaakatu: ✗ couldn't create a cloze — re-select the exact phrase and try again.",
+          10000
+        );
+        return;
+      }
+
+      await appendCardToNote(
+        this.app.vault,
+        view.file.path,
+        cloze,
+        this.settings.deckTag
+      );
+      working.hide();
+      new Notice("Kaakatu: ✓ cloze card created", 8000);
+    } catch (err) {
+      working.hide();
+      new Notice(
+        `Kaakatu: ✗ cloze failed — ${err instanceof Error ? err.message : err}`,
+        12000
       );
     }
   }

@@ -69,6 +69,6 @@ item to the top "Done" section when it ships.
 
 ---
 
-**Next sprint recommendation:** "Read any note" + word-tracking + audio/TTS —
-they compound into LingQ's core value and are all incremental on the existing
-pipeline.
+**Next sprint recommendation:** word-tracking + coverage % (the “how much of this
+video do I already know” signal) and full-transcript list view — both feed the
+existing video + curated-note workflow.
