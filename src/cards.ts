@@ -46,7 +46,51 @@ export function buildFlashcard(seed: Seed, opts: CardOptions): string {
   return `${seed.phrase}\n?\n${backParts.join("\n")}`;
 }
 
-function sanitizeFilename(title: string, videoId: string): string {
+/**
+ * Build a flashcard's Markdown from raw pieces (phrase, translation, source
+ * link). Used when harvesting from a note/selection, where there is no video.
+ */
+export function buildCardMarkdown(
+  phrase: string,
+  translation: string | undefined,
+  sourceLinkText: string | undefined,
+  cardFormat: CardFormat
+): string {
+  const backParts: string[] = [];
+  if (translation) backParts.push(translation);
+  if (sourceLinkText) backParts.push(sourceLinkText);
+
+  if (cardFormat === "single-line") {
+    return `${phrase}::${backParts.join(" ")}`;
+  }
+  return `${phrase}\n?\n${backParts.join("\n")}`;
+}
+
+/**
+ * Append a flashcard to a note (creating a minimal note if it doesn't exist).
+ * Used by the "harvest selection" command.
+ */
+export async function appendCardToNote(
+  vault: Vault,
+  path: string,
+  card: string,
+  deckTag: string
+): Promise<void> {
+  const file = vault.getAbstractFileByPath(path);
+  if (file instanceof TFile) {
+    await vault.process(file, (content) => {
+      const trimmed = content.replace(/\s+$/, "");
+      return `${trimmed}\n\n${card}\n`;
+    });
+    return;
+  }
+
+  const tag = deckTag.replace(/^#+/, "");
+  const body = `---\ntags:\n  - ${tag}\n---\n\n## Flashcards\n\n${card}\n`;
+  await vault.create(path, body);
+}
+
+export function sanitizeFilename(title: string, videoId: string): string {
   const cleaned = title
     .replace(/[\\/:*?"<>|#^\[\]]/g, "")
     .replace(/\s+/g, " ")

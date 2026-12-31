@@ -49,7 +49,7 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   aiStory: false,
 };
 
-const LANGUAGES: Record<string, string> = {
+export const LANGUAGES: Record<string, string> = {
   en: "English",
   pt: "Portuguese",
   es: "Spanish",
@@ -201,20 +201,23 @@ export class KaakatuSettingTab extends PluginSettingTab {
   private async testConnection() {
     const provider = this.plugin.settings.aiProvider;
     if (!this.plugin.getApiKey() && provider !== "local") {
-      new Notice("Kaakatu: set an API key first.");
+      new Notice("Kaakatu: set an API key first.", 8000);
       return;
     }
 
-    new Notice("Kaakatu: testing AI connection…");
+    const working = new Notice("Kaakatu: testing AI connection…", 0);
     try {
-      const reply = await chatCompletion(
+      await chatCompletion(
         [{ role: "user", content: "Reply with exactly the word: ok" }],
         this.plugin.resolveAi()
       );
-      new Notice(`Kaakatu: AI connected — "${reply}"`);
+      working.hide();
+      new Notice("Kaakatu: ✓ Connection confirmed", 8000);
     } catch (err) {
+      working.hide();
       new Notice(
-        `Kaakatu: AI error — ${err instanceof Error ? err.message : err}`
+        `Kaakatu: ✗ Connection failed — ${err instanceof Error ? err.message : err}`,
+        12000
       );
     }
   }

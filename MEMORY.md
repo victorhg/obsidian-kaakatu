@@ -63,7 +63,8 @@ See `PRD.md` (product) and `obsidian-plugin-plan.html` (full research/plan).
   and an About page in settings
 - ✅ P6 AI configuration (`src/ai.ts` — OpenAI/DeepSeek/Claude/local client;
   provider/key/model settings, key in `SecretStorage`, test-connection action)
-- ⬜ P7 story feature (level-constrained AI generation → note → harvest)
+- ✅ P7 story feature (`src/story.ts` — StoryModal + AI generation + note;
+  "Make a story" command + 🪶 feather ribbon; "Harvest selection" command)
 - ⬜ P8 AI grammar explanations + AI translation upgrade
 - ⬜ later: word-tracking, audio/TTS, read-any-note, exports (see `future-features.html`)
 

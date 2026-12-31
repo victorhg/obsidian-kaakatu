@@ -1,4 +1,4 @@
-import { Plugin, WorkspaceLeaf } from "obsidian";
+import { Plugin, WorkspaceLeaf, Notice, MarkdownView, TFile } from "obsidian";
 import { KaakatuView, VIEW_TYPE_KAAKATU } from "./view";
 import {
   KaakatuSettings,
@@ -6,6 +6,9 @@ import {
   KaakatuSettingTab,
 } from "./settings";
 import { AiConfig, resolveAiConfig } from "./ai";
+import { StoryModal, StoryRequest, generateStory, saveStory } from "./story";
+import { buildCardMarkdown, appendCardToNote } from "./cards";
+import { translate } from "./translate";
 
 export default class KaakatuPlugin extends Plugin {
   settings: KaakatuSettings;
@@ -22,10 +25,26 @@ export default class KaakatuPlugin extends Plugin {
       this.activateView();
     });
 
+    this.addRibbonIcon("feather", "Make a story", () => {
+      void this.generateStoryFlow();
+    });
+
     this.addCommand({
       id: "open-kaakatu",
       name: "Open Kaakatu",
       callback: () => this.activateView(),
+    });
+
+    this.addCommand({
+      id: "generate-story",
+      name: "Make a story",
+      callback: () => void this.generateStoryFlow(),
+    });
+
+    this.addCommand({
+      id: "harvest-selection",
+      name: "Harvest selection as flashcard",
+      callback: () => void this.harvestSelection(),
     });
 
     // Deep-link support: obsidian://kaakatu?v=VIDEO_ID&t=SECONDS opens the
@@ -69,6 +88,89 @@ export default class KaakatuPlugin extends Plugin {
       this.settings.aiModel,
       this.getApiKey()
     );
+  }
+
+  private async generateStoryFlow() {
+    const provider = this.settings.aiProvider;
+    if (!this.getApiKey() && provider !== "local") {
+      new Notice("Kaakatu: set an API key in Settings → Kaakatu → AI first.");
+      return;
+    }
+
+    new StoryModal(this.app, (req) => void this.runStoryGeneration(req)).open();
+  }
+
+  private async runStoryGeneration(req: StoryRequest) {
+    new Notice("Kaakatu: generating story…");
+    try {
+      const story = await generateStory(
+        this.resolveAi(),
+        req,
+        this.settings.mainLanguage
+      );
+      const path = await saveStory(
+        this.app.vault,
+        this.settings.notesFolder,
+        story,
+        this.settings.deckTag
+      );
+      new Notice(`Kaakatu: story saved → ${path}`);
+
+      const file = this.app.vault.getAbstractFileByPath(path);
+      if (file instanceof TFile) {
+        await this.app.workspace.getLeaf(true).openFile(file);
+      }
+    } catch (err) {
+      new Notice(
+        `Kaakatu: story failed — ${err instanceof Error ? err.message : err}`
+      );
+    }
+  }
+
+  private async harvestSelection() {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!view) {
+      new Notice("Kaakatu: open a note to harvest from.");
+      return;
+    }
+
+    const selection = view.editor.getSelection().trim();
+    if (!selection) {
+      new Notice("Kaakatu: select a phrase first.");
+      return;
+    }
+
+    const file = view.file;
+    if (!file) return;
+
+    const phrase = selection.replace(/\s+/g, " ").trim();
+    let translation = "";
+    try {
+      translation = await translate(phrase, this.settings.mainLanguage);
+    } catch {
+      translation = "";
+    }
+
+    const card = buildCardMarkdown(
+      phrase,
+      translation || undefined,
+      this.settings.includeSourceLink ? `[[${file.basename}]]` : undefined,
+      this.settings.cardFormat
+    );
+
+    try {
+      await appendCardToNote(
+        this.app.vault,
+        file.path,
+        card,
+        this.settings.deckTag
+      );
+      new Notice(`Kaakatu: planted "${phrase}" → ${file.path}`);
+    } catch (err) {
+      new Notice(
+        `Kaakatu: failed to plant — ${err instanceof Error ? err.message : err}`
+      );
+    }
   }
 
   async activateView(): Promise<KaakatuView | null> {
