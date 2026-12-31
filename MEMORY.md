@@ -48,6 +48,9 @@ See `PRD.md` (product), `obsidian-plugin-plan.html` (full research/plan), and
 - **AI** (`src/ai.ts`): provider abstraction (`chatCompletion`) for OpenAI,
   DeepSeek, Anthropic (Messages API), and local (OpenAI-compatible). Key stored
   in `app.secretStorage` (id `kaakatu-api-key`), never in `data.json`.
+- **Analyze note** (`src/analyze.ts`): offline n-gram vocabulary analysis (no
+  pinyin), writes `Lang Review - <Note>.md` under `<notesFolder>/Analysis/`;
+  optionally enriched with AI summary + difficulty.
 - **Desktop-only** (`isDesktopOnly: true`) for v1.
 - **Tooling:** esbuild (CJS), TypeScript via `tsc -noEmit -skipLibCheck`.
   `main.js` is git-ignored build output.
@@ -71,6 +74,9 @@ See `PRD.md` (product), `obsidian-plugin-plan.html` (full research/plan), and
 - ✅ P8 AI grammar explanations + AI translation upgrade (`translateText()` routes
   to AI when `aiTranslate` is on, else Google; "Explain grammar for selection"
   command inserts a grammar callout)
+- ✅ Analyze this flashcards note (`src/analyze.ts` — one note in, a "Lang Review"
+  report out: card count, exact duplicates, recurring vocab via n-gram heuristic,
+  dead "remove" markers, plus AI difficulty + one-paragraph summary)
 - ⬜ later: word-tracking, audio/TTS, read-any-note, exports (see `future-features.html`)
 
 ## Gotchas

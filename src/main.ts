@@ -12,10 +12,13 @@ import {
   resolveAiConfig,
   aiTranslate,
   aiExplainGrammar,
+  aiSummarizeCards,
+  aiAssessDifficulty,
 } from "./ai";
 import { StoryModal, StoryRequest, generateStory, saveStory } from "./story";
 import { buildCardMarkdown, appendCardToNote } from "./cards";
 import { translate } from "./translate";
+import { analyzeContent, saveAnalysis, parseFronts } from "./analyze";
 
 export default class KaakatuPlugin extends Plugin {
   settings: KaakatuSettings;
@@ -58,6 +61,12 @@ export default class KaakatuPlugin extends Plugin {
       id: "explain-grammar",
       name: "Explain grammar for selection",
       callback: () => void this.explainGrammar(),
+    });
+
+    this.addCommand({
+      id: "analyze-note",
+      name: "Analyze this flashcards note",
+      callback: () => void this.analyzeActiveNote(),
     });
 
     // Deep-link support: obsidian://kaakatu?v=VIDEO_ID&t=SECONDS opens the
@@ -261,6 +270,63 @@ export default class KaakatuPlugin extends Plugin {
     } catch (err) {
       new Notice(
         `Kaakatu: failed to plant — ${err instanceof Error ? err.message : err}`
+      );
+    }
+  }
+
+  private async analyzeActiveNote() {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!view || !view.file) {
+      new Notice("Kaakatu: open a note to analyze.");
+      return;
+    }
+
+    const file = view.file;
+    const working = new Notice("Kaakatu: analysing note…", 0);
+
+    try {
+      const content = await this.app.vault.read(file);
+      const analysis = analyzeContent(content);
+
+      // AI enrichment (summary + difficulty) when a provider is configured.
+      const hasAi =
+        this.getApiKey() !== "" || this.settings.aiProvider === "local";
+      if (hasAi) {
+        try {
+          const fronts = parseFronts(content);
+          const mainName =
+            LANGUAGES[this.settings.mainLanguage] ?? this.settings.mainLanguage;
+          const config = this.resolveAi();
+          const [summary, difficulty] = await Promise.all([
+            aiSummarizeCards(fronts, mainName, config),
+            aiAssessDifficulty(fronts, mainName, config),
+          ]);
+          analysis.summary = summary;
+          analysis.difficulty = difficulty;
+        } catch {
+          // AI failed — still save the offline analysis.
+        }
+      }
+
+      const path = await saveAnalysis(
+        this.app.vault,
+        this.settings.notesFolder,
+        file.basename,
+        analysis
+      );
+
+      const out = this.app.vault.getAbstractFileByPath(path);
+      if (out instanceof TFile) {
+        await this.app.workspace.getLeaf(true).openFile(out);
+      }
+
+      working.hide();
+      new Notice(`Kaakatu: ✓ analysis → ${path}`, 8000);
+    } catch (err) {
+      working.hide();
+      new Notice(
+        `Kaakatu: ✗ analysis failed — ${err instanceof Error ? err.message : err}`,
+        12000
       );
     }
   }

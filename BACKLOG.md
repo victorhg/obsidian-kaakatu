@@ -17,6 +17,8 @@ item to the top "Done" section when it ships.
 - [x] P6 — AI configuration (OpenAI / DeepSeek / Claude / local)
 - [x] P7 — Story feature (Write a story) + harvest selection
 - [x] P8 — AI translation upgrade + grammar explanation command
+- [x] Analyze this flashcards note — "Lang Review" report (duplicates, recurring
+      vocab, dead markers, AI difficulty + summary)
 
 ---
 

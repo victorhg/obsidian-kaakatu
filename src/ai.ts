@@ -144,3 +144,33 @@ export async function aiExplainGrammar(
     `Write the explanation in ${mainLangName} and keep it concise.\n\nPhrase: ${phrase}`;
   return (await chatCompletion([{ role: "user", content: prompt }], cfg)).trim();
 }
+
+/** One-paragraph overview of what a set of flashcard sentences is about. */
+export async function aiSummarizeCards(
+  cards: string[],
+  mainLangName: string,
+  cfg: AiConfig
+): Promise<string> {
+  const prompt =
+    `Here are sentences from language-learning flashcards. ` +
+    `Summarize the themes and topics they cover in ONE paragraph, in ${mainLangName}. ` +
+    `Give an overview of what the learner has been studying — do not translate.\n\n` +
+    cards.join("\n");
+  return (await chatCompletion([{ role: "user", content: prompt }], cfg)).trim();
+}
+
+/** Short difficulty label (Beginner / Intermediate / Advanced + level band). */
+export async function aiAssessDifficulty(
+  cards: string[],
+  mainLangName: string,
+  cfg: AiConfig
+): Promise<string> {
+  const prompt =
+    `Assess the difficulty of these language-learning flashcards. ` +
+    `Consider vocabulary range, grammar complexity, and sentence length. ` +
+    `Reply in ${mainLangName} with a short label only, e.g. ` +
+    `"Beginner (HSK 1-2)", "Intermediate (HSK 3-4)", "Advanced (HSK 5-6)", ` +
+    `or the CEFR equivalent.\n\n` +
+    cards.join("\n");
+  return (await chatCompletion([{ role: "user", content: prompt }], cfg)).trim();
+}
