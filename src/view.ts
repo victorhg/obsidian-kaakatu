@@ -2,6 +2,7 @@ import { ItemView, WorkspaceLeaf, setIcon, MarkdownRenderer, Notice } from "obsi
 import { fetchTranscript, TranscriptSegment, fetchVideoMeta, LanguageTrack } from "./transcript";
 import { appendSeed, Seed } from "./cards";
 import { TTS } from "./tts";
+import { pinyin } from "./pinyin";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_KAAKATU = "kaakatu-view";
@@ -559,23 +560,30 @@ export class KaakatuView extends ItemView {
     const seg = this.transcript[this.activeIndex];
     if (!seg || !this.videoId) return;
 
-    const idx = this.activeIndex;
-    let translation = this.loadedTranslations[idx];
-    if (!translation) {
-      translation = await this.plugin.translateText(seg.text);
-    }
-
-    const seed: Seed = {
-      phrase: seg.text.replace(/\s+/g, " ").trim(),
-      offset: seg.offset,
-      videoId: this.videoId,
-      videoTitle: this.videoTitle || this.videoId,
-      channel: this.videoChannel || undefined,
-      targetLanguage: this.targetLanguage || undefined,
-      translation,
-    };
+    const working = new Notice("Kaakatu: planting seed…", 0);
 
     try {
+      const phrase = seg.text.replace(/\s+/g, " ").trim();
+      const idx = this.activeIndex;
+      let translation = "";
+      if (this.plugin.settings.includeTranslation) {
+        translation =
+          this.loadedTranslations[idx] ??
+          (await this.plugin.translateText(phrase));
+      }
+      const pinyinText = this.plugin.settings.includePinyin ? pinyin(phrase) : "";
+
+      const seed: Seed = {
+        phrase,
+        offset: seg.offset,
+        videoId: this.videoId,
+        videoTitle: this.videoTitle || this.videoId,
+        channel: this.videoChannel || undefined,
+        targetLanguage: this.targetLanguage || undefined,
+        translation: translation || undefined,
+        pinyin: pinyinText || undefined,
+      };
+
       const audio = await TTS.generateCardAudio(
         this.app,
         seed.phrase,
@@ -592,13 +600,19 @@ export class KaakatuView extends ItemView {
           cardFormat: this.plugin.settings.cardFormat,
           includeSourceLink: this.plugin.settings.includeSourceLink,
           audioOnQuestion: this.plugin.settings.audioOnQuestion,
+          includeTranslation: this.plugin.settings.includeTranslation,
+          includePinyin: this.plugin.settings.includePinyin,
         },
         audio ?? undefined
       );
-      new Notice(`Kaakatu: planted "${seed.phrase}" → ${path}`);
+
+      working.hide();
+      new Notice(`Kaakatu: ✓ planted "${seed.phrase}" → ${path}`, 8000);
     } catch (err) {
+      working.hide();
       new Notice(
-        `Kaakatu: failed to plant seed (${err instanceof Error ? err.message : err})`
+        `Kaakatu: ✗ failed to plant (${err instanceof Error ? err.message : err})`,
+        10000
       );
     }
   }

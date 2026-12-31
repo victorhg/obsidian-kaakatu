@@ -8,6 +8,7 @@ import {
 } from "obsidian";
 import { buildCardMarkdown, appendCardToNote } from "./cards";
 import { TTS } from "./tts";
+import { pinyin } from "./pinyin";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_READ = "kaakatu-read-view";
@@ -129,7 +130,12 @@ export class ReadView extends ItemView {
   private async harvest(sentence: string) {
     if (!this.sourcePath) return;
 
-    const translation = await this.plugin.translateText(sentence);
+    const translation = this.plugin.settings.includeTranslation
+      ? await this.plugin.translateText(sentence)
+      : "";
+    const pinyinText = this.plugin.settings.includePinyin
+      ? pinyin(sentence)
+      : "";
     const audio = await TTS.generateCardAudio(
       this.app,
       sentence,
@@ -138,6 +144,7 @@ export class ReadView extends ItemView {
     const card = buildCardMarkdown(
       sentence,
       translation || undefined,
+      pinyinText || undefined,
       this.plugin.settings.includeSourceLink
         ? `[[${this.sourceName}]]`
         : undefined,

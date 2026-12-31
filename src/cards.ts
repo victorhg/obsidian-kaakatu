@@ -13,6 +13,8 @@ export interface Seed {
   targetLanguage?: string;
   /** Translation into the learner's main language (filled in when known). */
   translation?: string;
+  /** Tone-marked pinyin (filled in when known and requested). */
+  pinyin?: string;
 }
 
 export interface CardOptions {
@@ -21,6 +23,8 @@ export interface CardOptions {
   cardFormat: CardFormat;
   includeSourceLink: boolean;
   audioOnQuestion: boolean;
+  includeTranslation: boolean;
+  includePinyin: boolean;
 }
 
 function fmtTime(seconds: number): string {
@@ -41,7 +45,8 @@ export function buildFlashcard(
   audio?: string
 ): string {
   const baseBack: string[] = [];
-  if (seed.translation) baseBack.push(seed.translation);
+  if (opts.includeTranslation && seed.translation) baseBack.push(seed.translation);
+  if (opts.includePinyin && seed.pinyin) baseBack.push(seed.pinyin);
   if (opts.includeSourceLink) baseBack.push(sourceLink(seed));
 
   if (opts.cardFormat === "single-line") {
@@ -63,6 +68,7 @@ export function buildFlashcard(
 export function buildCardMarkdown(
   phrase: string,
   translation: string | undefined,
+  pinyin: string | undefined,
   sourceLinkText: string | undefined,
   cardFormat: CardFormat,
   audio?: string,
@@ -70,6 +76,7 @@ export function buildCardMarkdown(
 ): string {
   const baseBack: string[] = [];
   if (translation) baseBack.push(translation);
+  if (pinyin) baseBack.push(pinyin);
   if (sourceLinkText) baseBack.push(sourceLinkText);
 
   if (cardFormat === "single-line") {

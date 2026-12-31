@@ -25,6 +25,10 @@ export interface KaakatuSettings {
   cardFormat: CardFormat;
   /** Append a timestamped link back to the source video on the card's back. */
   includeSourceLink: boolean;
+  /** Include the main-language translation on the card's answer. */
+  includeTranslation: boolean;
+  /** Generate and include pinyin on the card's answer (Chinese). */
+  includePinyin: boolean;
 
   // ── AI configuration ────────────────────────────────────────────
   aiProvider: string;
@@ -55,6 +59,8 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   notesFolder: "Kaakatu",
   cardFormat: "multi-line",
   includeSourceLink: true,
+  includeTranslation: true,
+  includePinyin: false,
 
   aiProvider: "openai",
   aiBaseUrl: "",
@@ -151,6 +157,16 @@ export class KaakatuSettingTab extends PluginSettingTab {
         name: "Include source link",
         desc: "Append a timestamped link back to the source video on the card's back.",
         control: { type: "toggle", key: "includeSourceLink" },
+      },
+      {
+        name: "Include translation",
+        desc: "Include the main-language translation on the card's answer.",
+        control: { type: "toggle", key: "includeTranslation" },
+      },
+      {
+        name: "Include pinyin",
+        desc: "Generate and include pinyin on the card's answer (Chinese only).",
+        control: { type: "toggle", key: "includePinyin" },
       },
 
       // ── AI ────────────────────────────────────────────────────────
