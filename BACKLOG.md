@@ -1,0 +1,68 @@
+# Backlog
+
+Tracked future work for the Kaakatu Obsidian plugin. Check a box and bump the
+item to the top "Done" section when it ships.
+
+> See `future-features.html` for the full competitive analysis and rationale,
+> and `PRD.md` / `MEMORY.md` for the product and architecture context.
+
+## Done
+
+- [x] P0 — Plugin scaffold (view, ribbon, command)
+- [x] P1 — Video player (YouTube IFrame API, responsive 16:9)
+- [x] P2 — Transcript fetch + now-playing text tracking
+- [x] P3 — Shadowing loop (1s gap)
+- [x] P4 — Seed harvesting → Spaced Repetition Markdown
+- [x] P5 — Translation + inline display + target-language detection + About page
+- [x] P6 — AI configuration (OpenAI / DeepSeek / Claude / local)
+- [x] P7 — Story feature (Write a story) + harvest selection
+- [x] P8 — AI translation upgrade + grammar explanation command
+
+---
+
+## 🔴 High impact, low effort
+
+- [ ] **Read any note** — run any existing note/article/pasted text through the
+      hover + harvest pipeline (reuses everything).
+- [ ] **Translation hide toggle** — hide the inline translation for a
+      comprehension check (sentence-mode listening test).
+- [ ] **AI smart cloze** — AI picks the salient word(s) to blank out for a
+      fill-in-the-blank card.
+- [ ] **Bidirectional cards** — recognition + production (`:::`), mostly a
+      settings addition.
+
+## 🟡 High impact, medium effort
+
+- [ ] **Word-level known/unknown highlighting** (LingQ-style) — blue / yellow /
+      plain word tracking across all content.
+- [ ] **Audio cards + TTS voice mining** — native sentence audio (or Edge-TTS)
+      on card answers.
+- [ ] **Full-transcript list view** — dual-language columns + auto-scroll
+      (vs. one-phrase now).
+- [ ] **Deck export** — Anki `.apkg`, CSV, Markdown.
+- [ ] **AI difficulty grading + coverage %** — tag content by HSK/JLPT/TOPIK/CEFR
+      band; show "known words %" before watching.
+
+## 🟢 Longer-term / stretch
+
+- [ ] **More content sources** — podcasts (Whisper), Netflix subtitles, web
+      articles, ebooks / PDFs.
+- [ ] **AI tutor / voice conversation** — spoken AI partner (text model + TTS).
+- [ ] **Audio playlists** — commute listening of harvested phrases.
+- [ ] **Video clip extraction** — native audio via ffmpeg / yt-dlp (desktop, heavy).
+- [ ] **Shareable knowledge islands** — publish / fork themed decks (from Kaakatu web).
+- [ ] **Level placement tests** — HSK / JLPT / TOPIK / CEFR quizzes.
+- [ ] **Insights dashboard** — recall/lapse stats, streaks, coverage.
+
+## ⚙️ Polish / release
+
+- [ ] Transcript caching (avoid re-fetching videos)
+- [ ] Per-video target-language override (auto-detected only for now)
+- [ ] BRAT + community plugin submission
+- [ ] Mobile support (currently `isDesktopOnly`)
+
+---
+
+**Next sprint recommendation:** "Read any note" + word-tracking + audio/TTS —
+they compound into LingQ's core value and are all incremental on the existing
+pipeline.

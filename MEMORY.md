@@ -10,7 +10,8 @@ language-learning loop into Obsidian: YouTube video + synchronized transcript
 ("now playing" one phrase at a time) + shadowing + seed harvesting as Spaced
 Repetition flashcards.
 
-See `PRD.md` (product) and `obsidian-plugin-plan.html` (full research/plan).
+See `PRD.md` (product), `obsidian-plugin-plan.html` (full research/plan), and
+`BACKLOG.md` (tracked future work).
 
 ## Dev vault
 
