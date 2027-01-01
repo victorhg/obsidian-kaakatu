@@ -19,6 +19,36 @@ const DICT_URL =
 const CACHE_DIR = ".obsidian/plugins/kaakatu/cache";
 const CACHE_PATH = `${CACHE_DIR}/cc-cedict.txt.gz`;
 
+/** A dictionary entry, normalized across providers. */
+export interface VocabEntry {
+  /** Display form (simplified hanzi, or a lemma for other languages). */
+  headword: string;
+  /** Alternate surface form (e.g. traditional hanzi) when it differs. */
+  surface?: string;
+  /** Pronunciation/reading (pinyin). Absent for sources with no phonetics. */
+  reading?: string;
+  definitions: string[];
+  pos?: string;
+  /** Provenance (for attribution). */
+  source: string;
+}
+
+/**
+ * A dictionary backend: loads its own index, then answers synchronous lookups.
+ * Step 1 has one provider (CC-CEDICT); WordNet/OMW providers plug in later.
+ */
+export interface DictionaryProvider {
+  id: string;
+  label: string;
+  /** Language codes this provider serves (for future routing). */
+  languages: string[];
+  readonly loaded: boolean;
+  readonly count: number;
+  ensureLoaded(app: App): Promise<void>;
+  lookup(query: string): VocabEntry[];
+}
+
+/** Raw CC-CEDICT record (internal to the CC-CEDICT provider). */
 interface CedictEntry {
   traditional: string;
   simplified: string;
@@ -70,53 +100,22 @@ async function gunzip(buffer: ArrayBuffer): Promise<string> {
   return new Response(stream).text();
 }
 
-interface Example {
-  text: string;
-  translation: string;
-}
-
-const exampleCache = new Map<string, Example[]>();
-
-function findEnglish(translations: unknown): string {
-  if (!Array.isArray(translations)) return "";
-  for (const group of translations) {
-    if (!Array.isArray(group)) continue;
-    for (const t of group) {
-      if (
-        t &&
-        typeof t === "object" &&
-        (t as { lang?: string }).lang === "eng" &&
-        typeof (t as { text?: string }).text === "string"
-      ) {
-        return (t as { text: string }).text;
-      }
-    }
-  }
-  return "";
-}
-
-/** Example sentences from Tatoeba (CC BY 2.0 FR), Chinese → English. */
-async function fetchExamples(word: string): Promise<Example[]> {
-  const url =
-    "https://tatoeba.org/en/api_v0/search" +
-    `?from=cmn&to=eng&query=${encodeURIComponent(word)}`;
-  const res = await requestUrl({ url });
-  const data = res.json as {
-    results?: Array<{ text?: string; translations?: unknown }>;
+function toVocabEntry(e: CedictEntry): VocabEntry {
+  return {
+    headword: e.simplified,
+    surface: e.traditional !== e.simplified ? e.traditional : undefined,
+    reading: toDisplayPinyin(e.pinyin),
+    definitions: e.definitions,
+    source: "cccedict",
   };
-
-  const out: Example[] = [];
-  for (const r of data?.results ?? []) {
-    const text = typeof r?.text === "string" ? r.text : "";
-    const translation = findEnglish(r?.translations);
-    if (text && translation) out.push({ text, translation });
-    if (out.length >= 4) break;
-  }
-  return out;
 }
 
-/** CC-CEDICT index, shared across the plugin's lifetime (module singleton). */
-class Cedict {
+/** CC-CEDICT provider: hanzi + pinyin → English gloss, fully offline. */
+class CcedictProvider implements DictionaryProvider {
+  readonly id = "cccedict";
+  readonly label = "CC-CEDICT (Chinese)";
+  readonly languages = ["zh", "zh-CN", "zh-TW"];
+
   private byHanzi = new Map<string, CedictEntry>();
   private byNumbered = new Map<string, CedictEntry[]>();
   private byToneless = new Map<string, CedictEntry[]>();
@@ -177,12 +176,12 @@ class Cedict {
   }
 
   /** Look up a word: exact hanzi → exact pinyin → toneless → prefix. */
-  lookup(query: string): CedictEntry[] {
+  lookup(query: string): VocabEntry[] {
     const q = query.trim();
     if (!q) return [];
 
     const hanzi = this.byHanzi.get(q);
-    if (hanzi) return [hanzi];
+    if (hanzi) return [toVocabEntry(hanzi)];
 
     const seen = new Set<string>();
     const out: CedictEntry[] = [];
@@ -198,12 +197,12 @@ class Cedict {
 
     push(this.byNumbered.get(toNumbered(q)));
     push(this.byToneless.get(toToneless(q)));
-    if (out.length) return out.slice(0, 50);
+    if (out.length) return out.slice(0, 50).map(toVocabEntry);
 
     return this.prefix(q);
   }
 
-  private prefix(q: string): CedictEntry[] {
+  private prefix(q: string): VocabEntry[] {
     const seen = new Set<string>();
     const out: CedictEntry[] = [];
     const low = q.toLowerCase();
@@ -214,7 +213,7 @@ class Cedict {
         seen.add(e.simplified);
         out.push(e);
       }
-      if (out.length >= 20) return out;
+      if (out.length >= 20) return out.map(toVocabEntry);
     }
 
     for (const [key, arr] of this.byToneless) {
@@ -224,15 +223,62 @@ class Cedict {
           seen.add(e.simplified);
           out.push(e);
         }
-        if (out.length >= 20) return out;
+        if (out.length >= 20) return out.map(toVocabEntry);
       }
     }
 
-    return out;
+    return out.map(toVocabEntry);
   }
 }
 
-const cedict = new Cedict();
+// Module singleton. Step 2 replaces this single reference with a registry +
+// language router (script detection / a language selector).
+const ccedictProvider = new CcedictProvider();
+
+interface Example {
+  text: string;
+  translation: string;
+}
+
+const exampleCache = new Map<string, Example[]>();
+
+function findEnglish(translations: unknown): string {
+  if (!Array.isArray(translations)) return "";
+  for (const group of translations) {
+    if (!Array.isArray(group)) continue;
+    for (const t of group) {
+      if (
+        t &&
+        typeof t === "object" &&
+        (t as { lang?: string }).lang === "eng" &&
+        typeof (t as { text?: string }).text === "string"
+      ) {
+        return (t as { text: string }).text;
+      }
+    }
+  }
+  return "";
+}
+
+/** Example sentences from Tatoeba (CC BY 2.0 FR). Chinese → English for now. */
+async function fetchExamples(word: string): Promise<Example[]> {
+  const url =
+    "https://tatoeba.org/en/api_v0/search" +
+    `?from=cmn&to=eng&query=${encodeURIComponent(word)}`;
+  const res = await requestUrl({ url });
+  const data = res.json as {
+    results?: Array<{ text?: string; translations?: unknown }>;
+  };
+
+  const out: Example[] = [];
+  for (const r of data?.results ?? []) {
+    const text = typeof r?.text === "string" ? r.text : "";
+    const translation = findEnglish(r?.translations);
+    if (text && translation) out.push({ text, translation });
+    if (out.length >= 4) break;
+  }
+  return out;
+}
 
 /** Side-panel dictionary: search pinyin or hanzi, read aloud, harvest. */
 export class VocabView extends ItemView {
@@ -303,9 +349,9 @@ export class VocabView extends ItemView {
 
   private async initDictionary() {
     try {
-      await cedict.ensureLoaded(this.app);
+      await ccedictProvider.ensureLoaded(this.app);
       this.renderStatus(
-        `${cedict.count.toLocaleString()} words · Chinese (CC-CEDICT) · offline`
+        `${ccedictProvider.count.toLocaleString()} words · Chinese (CC-CEDICT) · offline`
       );
     } catch (err) {
       this.renderStatus(
@@ -328,10 +374,10 @@ export class VocabView extends ItemView {
       return;
     }
 
-    if (!cedict.loaded) {
+    if (!ccedictProvider.loaded) {
       this.renderStatus("Loading dictionary…");
       try {
-        await cedict.ensureLoaded(this.app);
+        await ccedictProvider.ensureLoaded(this.app);
       } catch (err) {
         this.renderStatus(
           `Dictionary failed — ${err instanceof Error ? err.message : err}`
@@ -339,18 +385,18 @@ export class VocabView extends ItemView {
         return;
       }
       this.renderStatus(
-        `${cedict.count.toLocaleString()} words · Chinese (CC-CEDICT) · offline`
+        `${ccedictProvider.count.toLocaleString()} words · Chinese (CC-CEDICT) · offline`
       );
     }
 
-    this.renderResults(cedict.lookup(q), q);
+    this.renderResults(ccedictProvider.lookup(q), q);
   }
 
   private renderStatus(text: string) {
     this.statusEl.setText(text);
   }
 
-  private renderResults(results: CedictEntry[], query: string | undefined) {
+  private renderResults(results: VocabEntry[], query: string | undefined) {
     this.resultsEl.empty();
     if (!results.length) {
       this.resultsEl.createEl("p", {
@@ -370,18 +416,20 @@ export class VocabView extends ItemView {
     if (results.length === 1 && firstExpand) firstExpand();
   }
 
-  private renderEntry(e: CedictEntry): () => void {
+  private renderEntry(e: VocabEntry): () => void {
     const row = this.resultsEl.createDiv({ cls: "kaakatu-vocab-row" });
 
     const head = row.createDiv({ cls: "kaakatu-vocab-head" });
     const wordEl = head.createDiv({ cls: "kaakatu-vocab-word" });
     const headwordEl = wordEl.createSpan({ cls: "kaakatu-vocab-headword" });
-    void MarkdownRenderer.render(this.app, e.simplified, headwordEl, "", this);
-    if (e.traditional !== e.simplified) {
-      const tradEl = wordEl.createSpan({ cls: "kaakatu-vocab-trad" });
-      void MarkdownRenderer.render(this.app, e.traditional, tradEl, "", this);
+    void MarkdownRenderer.render(this.app, e.headword, headwordEl, "", this);
+    if (e.surface) {
+      const surfaceEl = wordEl.createSpan({ cls: "kaakatu-vocab-trad" });
+      void MarkdownRenderer.render(this.app, e.surface, surfaceEl, "", this);
     }
-    wordEl.createSpan({ cls: "kaakatu-vocab-pinyin", text: toDisplayPinyin(e.pinyin) });
+    if (e.reading) {
+      wordEl.createSpan({ cls: "kaakatu-vocab-pinyin", text: e.reading });
+    }
 
     const actions = head.createDiv({ cls: "kaakatu-vocab-actions" });
     const speak = actions.createEl("button", { cls: "lg-replay-btn" });
@@ -390,7 +438,7 @@ export class VocabView extends ItemView {
     speak.setAttribute("title", "Read this word aloud");
     setIcon(speak, "volume-2");
     speak.addEventListener("click", () =>
-      void TTS.speak(this.app, e.simplified, this.plugin.settings)
+      void TTS.speak(this.app, e.headword, this.plugin.settings)
     );
 
     const harvest = actions.createEl("button", { cls: "lg-replay-btn" });
@@ -419,7 +467,7 @@ export class VocabView extends ItemView {
   }
 
   private async toggleExamples(
-    e: CedictEntry,
+    e: VocabEntry,
     toggle: HTMLElement,
     container: HTMLElement
   ) {
@@ -432,8 +480,8 @@ export class VocabView extends ItemView {
     container.style.display = "block";
     toggle.setText("Examples ▾");
 
-    if (exampleCache.has(e.simplified)) {
-      this.renderExamples(container, exampleCache.get(e.simplified)!);
+    if (exampleCache.has(e.headword)) {
+      this.renderExamples(container, exampleCache.get(e.headword)!);
       return;
     }
 
@@ -444,8 +492,8 @@ export class VocabView extends ItemView {
     });
 
     try {
-      const examples = await fetchExamples(e.simplified);
-      exampleCache.set(e.simplified, examples);
+      const examples = await fetchExamples(e.headword);
+      exampleCache.set(e.headword, examples);
       container.empty();
       this.renderExamples(container, examples);
     } catch {
@@ -476,12 +524,11 @@ export class VocabView extends ItemView {
     }
   }
 
-  private async harvest(e: CedictEntry) {
-    const headword = e.simplified;
+  private async harvest(e: VocabEntry) {
     const card = buildCardMarkdown(
-      headword,
+      e.headword,
       e.definitions.slice(0, 3).join("; "),
-      toDisplayPinyin(e.pinyin),
+      e.reading,
       undefined,
       this.plugin.settings.cardFormat
     );
@@ -496,7 +543,7 @@ export class VocabView extends ItemView {
         card,
         this.plugin.settings.deckTag
       );
-      new Notice(`Kaakatu: planted ${headword} → ${path}`);
+      new Notice(`Kaakatu: planted ${e.headword} → ${path}`);
     } catch (err) {
       new Notice(
         `Kaakatu: failed — ${err instanceof Error ? err.message : err}`
