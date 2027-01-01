@@ -207,6 +207,11 @@ export class KaakatuSettingTab extends PluginSettingTab {
             desc: "Generate and include the romanized pronunciation on the card's answer (pinyin / romaji / romanization).",
             control: { type: "toggle", key: "includePronunciation" },
           },
+          {
+            name: "Vault health",
+            desc: "Analyse every flashcard in the vault and save a dated snapshot (Language Garden Health - YYYY-MM-DD) that doubles as a history of improvement.",
+            action: () => void this.plugin.saveVaultHealthSnapshot(),
+          },
         ],
       },
 

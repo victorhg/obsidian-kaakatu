@@ -3,6 +3,7 @@ import {
   findCollectionDuplicates,
   parseFronts,
   recurringVocabulary,
+  isKaakatuReport,
   CollectionDupReport,
 } from "./analyze";
 import {
@@ -29,6 +30,8 @@ export interface DeckStats {
 
 export interface VaultHealth {
   generatedAt: string;
+  /** Local YYYY-MM-DD snapshot date — used for the filename and header. */
+  dateKey: string;
   srs: SrCollectionReport;
   duplicates: CollectionDupReport;
   /** Notes that contain cards but no scheduling data at all. */
@@ -36,6 +39,14 @@ export interface VaultHealth {
   decks: DeckStats[];
   vocabulary: { word: string; count: number }[];
   verdict: string;
+}
+
+/** Local YYYY-MM-DD key for the snapshot filename. */
+export function todayKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate()
+  ).padStart(2, "0")}`;
 }
 
 /** Assumed seconds per review, used to project daily time cost (from research). */
@@ -82,7 +93,7 @@ export async function analyzeVaultHealth(
     findCollectionDuplicates(vault),
   ]);
 
-  const files = vault.getMarkdownFiles();
+  const files = vault.getMarkdownFiles().filter((f) => !isKaakatuReport(f.path));
   const perNote = new Map(
     srs.notes.map((n) => [
       n.path,
@@ -137,6 +148,7 @@ export async function analyzeVaultHealth(
 
   const health: VaultHealth = {
     generatedAt: new Date().toISOString(),
+    dateKey: todayKey(),
     srs,
     duplicates,
     unreviewedNotes,
@@ -173,7 +185,9 @@ const MAX_ROWS = 200;
 
 export function buildVaultHealthNote(h: VaultHealth): string {
   const lines: string[] = [];
-  lines.push("# Vault Health");
+  lines.push("# Language Garden Health");
+  lines.push("");
+  lines.push(`_Snapshot: ${h.dateKey}_`);
   lines.push("");
   lines.push("> How are my cards looking? — one snapshot across every note.");
   lines.push("");
@@ -314,7 +328,7 @@ export async function saveVaultHealth(
     await vault.createFolder(dir);
   }
 
-  const path = `${dir}/Vault Health.md`;
+  const path = `${dir}/Language Garden Health - ${health.dateKey}.md`;
   const content = buildVaultHealthNote(health);
 
   const existing = vault.getAbstractFileByPath(path);

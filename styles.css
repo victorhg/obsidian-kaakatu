@@ -524,3 +524,122 @@
   color: var(--text-muted);
   margin: 0;
 }
+
+/* ── Vault health dashboard ─────────────────────────────────────── */
+
+.lg-health {
+  padding: 0 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+}
+
+.lg-health-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.lg-health-btn {
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  cursor: pointer;
+  font-size: 0.85em;
+}
+
+.lg-health-btn:hover {
+  background: var(--background-modifier-hover);
+}
+
+.lg-health-results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding-bottom: 24px;
+}
+
+.lg-health-banner {
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+}
+
+.lg-health-verdict {
+  font-weight: 600;
+  font-size: 1.05em;
+  margin-bottom: 2px;
+}
+
+.lg-health-section h5 {
+  margin: 0 0 6px;
+  color: var(--text-normal);
+  font-size: 0.9em;
+}
+
+.lg-health-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85em;
+}
+
+.lg-health-table th,
+.lg-health-table td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  vertical-align: top;
+}
+
+.lg-health-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.lg-health-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.lg-health-row:last-child {
+  border-bottom: none;
+}
+
+.lg-health-front {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-health-note {
+  color: var(--text-accent);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lg-health-note:hover {
+  text-decoration: underline;
+}
+
+.lg-health-files {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lg-health-muted {
+  color: var(--text-muted);
+  font-size: 0.85em;
+  white-space: nowrap;
+}

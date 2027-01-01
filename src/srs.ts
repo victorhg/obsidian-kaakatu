@@ -1,4 +1,5 @@
 import { TFile, Vault } from "obsidian";
+import { isKaakatuReport } from "./analyze";
 
 /**
  * Reads and analyses scheduling data written by the "Spaced Repetition"
@@ -251,7 +252,7 @@ export function analyzeSrsInFile(content: string, path: string): SrNoteAnalysis 
 export async function analyzeSrsCollection(
   vault: Vault
 ): Promise<SrCollectionReport> {
-  const files = vault.getMarkdownFiles();
+  const files = vault.getMarkdownFiles().filter((f) => !isKaakatuReport(f.path));
   const report: SrCollectionReport = {
     notesScanned: files.length,
     notesScheduled: 0,

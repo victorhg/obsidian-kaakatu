@@ -25,6 +25,7 @@ import { pronunciation } from "./pronunciation";
 import { analyzeContent, saveAnalysis, parseFronts, findCollectionDuplicates } from "./analyze";
 import { analyzeSrsCollection, saveSrsReport } from "./srs";
 import { analyzeVaultHealth, saveVaultHealth } from "./health";
+import { HealthView, VIEW_TYPE_HEALTH } from "./health-view";
 import { ListenModal, ListenStats } from "./listen";
 import { VocabView, VIEW_TYPE_VOCAB } from "./vocab";
 
@@ -56,6 +57,11 @@ export default class KaakatuPlugin extends Plugin {
       (leaf: WorkspaceLeaf) => new VocabView(leaf, this)
     );
 
+    this.registerView(
+      VIEW_TYPE_HEALTH,
+      (leaf: WorkspaceLeaf) => new HealthView(leaf, this)
+    );
+
     this.addRibbonIcon("sprout", "Kaakatu — Language Garden Studio", () => {
       this.activateView();
     });
@@ -70,6 +76,10 @@ export default class KaakatuPlugin extends Plugin {
 
     this.addRibbonIcon("languages", "Vocabulary", () => {
       void this.activateVocabView();
+    });
+
+    this.addRibbonIcon("heart-pulse", "Vault health", () => {
+      void this.activateHealthView();
     });
 
     this.addCommand({
@@ -117,7 +127,13 @@ export default class KaakatuPlugin extends Plugin {
     this.addCommand({
       id: "vault-health",
       name: "Vault health",
-      callback: () => void this.vaultHealth(),
+      callback: () => void this.activateHealthView(),
+    });
+
+    this.addCommand({
+      id: "save-vault-health",
+      name: "Save vault health snapshot",
+      callback: () => void this.saveVaultHealthSnapshot(),
     });
 
     this.addCommand({
@@ -573,7 +589,21 @@ export default class KaakatuPlugin extends Plugin {
     }
   }
 
-  private async vaultHealth() {
+  async activateHealthView(): Promise<HealthView | null> {
+    const { workspace } = this.app;
+    let leaf: WorkspaceLeaf | null =
+      workspace.getLeavesOfType(VIEW_TYPE_HEALTH)[0] ?? null;
+    if (!leaf) {
+      leaf = workspace.getRightLeaf(false);
+    }
+    if (!leaf) return null;
+
+    await leaf.setViewState({ type: VIEW_TYPE_HEALTH, active: true });
+    workspace.revealLeaf(leaf);
+    return leaf.view instanceof HealthView ? leaf.view : null;
+  }
+
+  async saveVaultHealthSnapshot() {
     const working = new Notice("Kaakatu: analysing vault health…", 0);
     try {
       const health = await analyzeVaultHealth(

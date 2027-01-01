@@ -68,11 +68,16 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   `SRS Report.md` surfacing burnout signals: overdue load, leeches (FSRS
   lapses ≥ 8), ease-hell cards (ease < 160), never-reviewed cards, per-note
   breakdown. Command: "Analyze spaced repetition data".
-- **Vault health** (`src/health.ts`): one command that merges the SRS scan +
-  duplicate scan + a per-tag (deck) breakdown + never-reviewed notes +
-  collection-wide recurring vocabulary into a single `Vault Health.md` verdict.
-  Read-only analysis: never modifies any note, only creates/updates that one
-  report file. Command: "Vault health".
+- **Vault health** (`src/health.ts` + `src/health-view.ts`): merges the SRS scan +
+  duplicate scan + per-tag (deck) breakdown + never-reviewed notes +
+  collection-wide recurring vocabulary into a verdict. Two surfaces:
+  (1) a live `HealthView` dashboard (command/ribbon "Vault health") with
+  click-through to offending notes and auto-refresh on vault changes;
+  (2) dated snapshots `Language Garden Health - YYYY-MM-DD.md` (command "Save
+  vault health snapshot", a Settings → General button, or the dashboard's
+  "Save snapshot") that double as an improvement history. Read-only: never
+  modifies any note; only writes the one snapshot file per run. Scans skip
+  every `Analysis/` folder (via `isKaakatuReport`).
 - **TTS** (`src/tts.ts`): browser speech (default) / Google / OpenAI-compatible
   providers, mirroring SR's `ttsProvider`/`ttsVoice`/`ttsBaseUrl`/`ttsApiKey`/
   `ttsModel` config. Browser speech produces no file (can't be embedded on cards).

@@ -179,6 +179,19 @@ export function analyzeContent(content: string): CardAnalysis {
   };
 }
 
+/** Kaakatu-generated report files that must not be re-scanned as cards. */
+export function isKaakatuReport(path: string): boolean {
+  // All reports live under an `Analysis` folder — exclude the whole folder.
+  if (path.split("/").includes("Analysis")) return true;
+  const name = path.split("/").pop() ?? path;
+  return (
+    /^Language Garden Health - \d{4}-\d{2}-\d{2}\.md$/.test(name) ||
+    /^Lang Review - .+\.md$/.test(name) ||
+    name === "SRS Report.md" ||
+    name === "Vault Health.md"
+  );
+}
+
 /**
  * Scan every Markdown note in the vault and group cards that repeat across
  * notes. Exact groups match on the raw front text; near groups match after
@@ -189,7 +202,7 @@ export function analyzeContent(content: string): CardAnalysis {
 export async function findCollectionDuplicates(
   vault: Vault
 ): Promise<CollectionDupReport> {
-  const files = vault.getMarkdownFiles();
+  const files = vault.getMarkdownFiles().filter((f) => !isKaakatuReport(f.path));
 
   const exact = new Map<string, { occurrences: number; files: Set<string> }>();
   const near = new Map<
