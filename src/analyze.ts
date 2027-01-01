@@ -119,7 +119,7 @@ function findDeadMarkers(content: string): { line: number; text: string }[] {
  * segmenter). Counts how many cards contain each 2–4 char Chinese run,
  * filtering function characters and collapsing overlapping substrings.
  */
-function recurringVocabulary(
+export function recurringVocabulary(
   fronts: string[]
 ): { word: string; count: number }[] {
   const counts = new Map<string, number>();

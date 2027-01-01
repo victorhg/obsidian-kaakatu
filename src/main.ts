@@ -24,6 +24,7 @@ import { TTS } from "./tts";
 import { pronunciation } from "./pronunciation";
 import { analyzeContent, saveAnalysis, parseFronts, findCollectionDuplicates } from "./analyze";
 import { analyzeSrsCollection, saveSrsReport } from "./srs";
+import { analyzeVaultHealth, saveVaultHealth } from "./health";
 import { ListenModal, ListenStats } from "./listen";
 import { VocabView, VIEW_TYPE_VOCAB } from "./vocab";
 
@@ -111,6 +112,12 @@ export default class KaakatuPlugin extends Plugin {
       id: "analyze-srs",
       name: "Analyze spaced repetition data",
       callback: () => void this.analyzeSrsData(),
+    });
+
+    this.addCommand({
+      id: "vault-health",
+      name: "Vault health",
+      callback: () => void this.vaultHealth(),
     });
 
     this.addCommand({
@@ -561,6 +568,35 @@ export default class KaakatuPlugin extends Plugin {
       working.hide();
       new Notice(
         `Kaakatu: ✗ SRS analysis failed — ${err instanceof Error ? err.message : err}`,
+        12000
+      );
+    }
+  }
+
+  private async vaultHealth() {
+    const working = new Notice("Kaakatu: analysing vault health…", 0);
+    try {
+      const health = await analyzeVaultHealth(
+        this.app.vault,
+        this.settings.deckTag.replace(/^#+/, "")
+      );
+      const path = await saveVaultHealth(
+        this.app.vault,
+        this.settings.notesFolder,
+        health
+      );
+
+      const out = this.app.vault.getAbstractFileByPath(path);
+      if (out instanceof TFile) {
+        await this.app.workspace.getLeaf(true).openFile(out);
+      }
+
+      working.hide();
+      new Notice(`Kaakatu: ✓ Vault health → ${path}`, 8000);
+    } catch (err) {
+      working.hide();
+      new Notice(
+        `Kaakatu: ✗ Vault health failed — ${err instanceof Error ? err.message : err}`,
         12000
       );
     }

@@ -68,6 +68,11 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   `SRS Report.md` surfacing burnout signals: overdue load, leeches (FSRS
   lapses ≥ 8), ease-hell cards (ease < 160), never-reviewed cards, per-note
   breakdown. Command: "Analyze spaced repetition data".
+- **Vault health** (`src/health.ts`): one command that merges the SRS scan +
+  duplicate scan + a per-tag (deck) breakdown + never-reviewed notes +
+  collection-wide recurring vocabulary into a single `Vault Health.md` verdict.
+  Read-only analysis: never modifies any note, only creates/updates that one
+  report file. Command: "Vault health".
 - **TTS** (`src/tts.ts`): browser speech (default) / Google / OpenAI-compatible
   providers, mirroring SR's `ttsProvider`/`ttsVoice`/`ttsBaseUrl`/`ttsApiKey`/
   `ttsModel` config. Browser speech produces no file (can't be embedded on cards).
