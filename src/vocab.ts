@@ -18,6 +18,12 @@ import {
   italianProvider,
   germanProvider,
 } from "./wordnet";
+import {
+  koreanProvider,
+  hindiProvider,
+  swahiliProvider,
+  setAiResolver,
+} from "./ai-dict";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_VOCAB = "kaakatu-vocab-view";
@@ -53,7 +59,7 @@ export interface DictionaryProvider {
   readonly loaded: boolean;
   readonly count: number;
   ensureLoaded(app: App): Promise<void>;
-  lookup(query: string): VocabEntry[];
+  lookup(query: string): Promise<VocabEntry[]>;
 }
 
 /** Raw CC-CEDICT record (internal to the CC-CEDICT provider). */
@@ -184,7 +190,7 @@ class CcedictProvider implements DictionaryProvider {
   }
 
   /** Look up a word: exact hanzi → exact pinyin → toneless → prefix. */
-  lookup(query: string): VocabEntry[] {
+  async lookup(query: string): Promise<VocabEntry[]> {
     const q = query.trim();
     if (!q) return [];
 
@@ -249,6 +255,9 @@ const providers: DictionaryProvider[] = [
   portugueseProvider,
   italianProvider,
   germanProvider,
+  koreanProvider,
+  hindiProvider,
+  swahiliProvider,
 ];
 
 /** Tatoeba source-language codes (ISO 639-3) per provider. */
@@ -260,6 +269,9 @@ const TATOEBA_CODES: Record<string, string> = {
   "wordnet-pt": "por",
   "wordnet-it": "ita",
   "wordnet-de": "deu",
+  "ai-ko": "kor",
+  "ai-hi": "hin",
+  "ai-sw": "swh",
 };
 
 interface Example {
@@ -378,6 +390,14 @@ export class VocabView extends ItemView {
     });
     btn.addEventListener("click", () => void this.runSearch());
 
+    // Wire the plugin's AI config into the AI dictionary provider.
+    setAiResolver(() => {
+      const hasAi =
+        this.plugin.getApiKey() !== "" ||
+        this.plugin.settings.aiProvider === "local";
+      return hasAi ? this.plugin.resolveAi() : null;
+    });
+
     this.renderStatus("Loading dictionary…");
     void this.initDictionary();
   }
@@ -409,7 +429,11 @@ export class VocabView extends ItemView {
   }
 
   private async onLanguageChanged() {
-    if (await this.ensureProvider(this.activeProvider())) {
+    const provider = this.activeProvider();
+    if (await this.ensureProvider(provider)) {
+      if (provider.id.startsWith("ai-")) {
+        this.renderStatus("AI definitions · online (cached)");
+      }
       void this.runSearch();
     }
   }
@@ -431,7 +455,7 @@ export class VocabView extends ItemView {
     const provider = this.activeProvider();
     if (!(await this.ensureProvider(provider))) return;
 
-    this.renderResults(provider.lookup(q), q);
+    this.renderResults(await provider.lookup(q), q);
   }
 
   private renderStatus(text: string) {

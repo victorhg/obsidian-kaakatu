@@ -263,7 +263,7 @@ export class WordnetProvider implements DictionaryProvider {
   }
 
   /** Look up a word: direct → stemmed → prefix. */
-  lookup(query: string): VocabEntry[] {
+  async lookup(query: string): Promise<VocabEntry[]> {
     const q = query.trim().toLowerCase();
     if (!q) return [];
 
