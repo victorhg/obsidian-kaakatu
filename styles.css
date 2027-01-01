@@ -22,11 +22,17 @@
   flex: none;
 }
 
-/* Toolbar under the video player: language picker + harvest-mode toggles. */
+/* Toolbar under the video player: video actions + harvest-mode toggles. */
 .lg-toolbar {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lg-video-actions {
+  display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -34,7 +40,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
 }
 
 .lg-harvest-label {

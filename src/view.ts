@@ -123,10 +123,18 @@ export class KaakatuView extends ItemView {
     const playerWrap = container.createDiv({ cls: "lg-player" });
     this.playerInnerEl = playerWrap.createDiv({ cls: "lg-player-inner" });
 
-    // Toolbar under the player: language picker + harvest-mode toggles.
+    // Toolbar under the player: video actions + harvest-mode toggles.
     const toolbar = container.createDiv({ cls: "lg-toolbar" });
 
-    const saveTranscriptBtn = toolbar.createEl("button", {
+    const videoActions = toolbar.createDiv({ cls: "lg-video-actions" });
+
+    this.langSelectEl = videoActions.createEl("select", { cls: "lg-lang-select" });
+    this.langSelectEl.style.display = "none";
+    this.langSelectEl.addEventListener("change", () => {
+      void this.changeLanguage(this.langSelectEl.value);
+    });
+
+    const saveTranscriptBtn = videoActions.createEl("button", {
       cls: "lg-option-btn",
       type: "button",
       text: "Save transcript",
@@ -136,12 +144,6 @@ export class KaakatuView extends ItemView {
       "Save the full transcript to this video's note"
     );
     saveTranscriptBtn.addEventListener("click", () => void this.saveTranscript());
-
-    this.langSelectEl = toolbar.createEl("select", { cls: "lg-lang-select" });
-    this.langSelectEl.style.display = "none";
-    this.langSelectEl.addEventListener("change", () => {
-      void this.changeLanguage(this.langSelectEl.value);
-    });
 
     const harvestControls = toolbar.createDiv({ cls: "lg-harvest-controls" });
     harvestControls.createSpan({ cls: "lg-harvest-label", text: "Cards:" });
