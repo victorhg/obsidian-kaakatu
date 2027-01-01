@@ -71,7 +71,7 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   AI cloze) use it.
 - **Vocabulary pane** (`src/vocab.ts`): right-sidebar dictionary view
   (`VIEW_TYPE_VOCAB`, ribbon "languages", commands "Open vocabulary" +
-  "Look up selection in vocabulary"). Chinese only for now: CC-CEDICT (125k
+  "Look up selection in vocabulary"). Multilingual (provider registry + language dropdown): CC-CEDICT (125k
   entries) downloaded on first use (~4 MB gzip) and cached at
   `.obsidian/plugins/kaakatu/cache/cc-cedict.txt.gz`, indexed in-memory with
   hanzi + numbered-pinyin + toneless-pinyin keys. Pinyin normalization via
@@ -79,6 +79,13 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   (`api_v0/search?from=cmn&to=eng`, CC BY 2.0 FR), cached per word. Headword /
   traditional / examples render through `MarkdownRenderer` so **PinyinPop**
   hover attaches. 🔊 = `TTS.speak`; 🌱 = `buildCardMarkdown` → `Vocabulary.md`.
+- **WordNet provider** (`src/wordnet.ts`): `ja es fr pt it` via Open Multilingual
+  WordNet (OMW) WN-LMF `.tar.xz` (xz+tar → `fast-xml-parser`). Non-English OMW
+  wordnets lack glosses, so senses are **backfilled by PWN offset** from
+  `omw-en-1.4.tar.xz` (Princeton WordNet 3.0 — NOT Open English WordNet 2025,
+  which renumbered offsets). English defs regex-extracted (low memory), shared
+  across providers. Snowball stemmers for `es/fr/pt/it`; none for `ja`. Cache at
+  `wordnet-<lang>-v2.json`. `ja`/`it` ship native-language glosses.
 - **Tooling:** esbuild (CJS), TypeScript via `tsc -noEmit -skipLibCheck`.
   `main.js` is git-ignored build output.
 
@@ -123,6 +130,9 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
 - ✅ Vocabulary pane (Chinese) (`src/vocab.ts` — search hanzi/pinyin → CC-CEDICT
   entry with pinyin + definitions, 🔊 read aloud, 🌱 harvest → `Vocabulary.md`,
   Tatoeba example sentences, PinyinPop hover, offline-cached dictionary)
+- ✅ Vocabulary pane — multilingual WordNet (`src/wordnet.ts` + provider registry:
+  ja/fr/pt/it + es; English backfill from PWN 3.0, Snowball stemming, per-language
+  cache). Remaining: German (OdeNet), Wiktionary + AI providers, source settings.
 - ⬜ later: word-tracking, audio/TTS, exports (see `planning/future-features.html`)
 
 ## Gotchas

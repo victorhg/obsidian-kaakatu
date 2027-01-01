@@ -6,8 +6,10 @@ import { parseTar } from "nanotar";
 import type { VocabEntry, DictionaryProvider } from "./vocab";
 
 const OMW_BASE = "https://github.com/omwn/omw-data/releases/download/v1.4";
-const EWN_URL =
-  "https://github.com/globalwordnet/english-wordnet/releases/download/2025-edition/english-wordnet-2025.xml.gz";
+// English backfill: OMW English Wordnet (Princeton WordNet 3.0 offsets — the
+// scheme every other OMW wordnet uses). Open English WordNet 2025 renumbered
+// its offsets, so it must NOT be used for backfill.
+const OMW_EN_URL = `${OMW_BASE}/omw-en-1.4.tar.xz`;
 const CACHE_DIR = ".obsidian/plugins/kaakatu/cache";
 
 const POS_LABELS: Record<string, string> = {
@@ -68,10 +70,21 @@ function decodeEntities(s: string): string {
     .replace(/&amp;/g, "&");
 }
 
-async function gunzip(buffer: ArrayBuffer): Promise<string> {
-  const ds = new DecompressionStream("gzip");
-  const stream = new Blob([buffer]).stream().pipeThrough(ds);
-  return new Response(stream).text();
+/** Download an OMW `.tar.xz` and return the WN-LMF XML inside it. */
+async function downloadXml(url: string): Promise<string> {
+  const res = await requestUrl({ url });
+  const xz = new XzReadableStream(new Blob([res.arrayBuffer]).stream());
+  const tarBuffer = new Uint8Array(await new Response(xz).arrayBuffer());
+  const files = parseTar(tarBuffer);
+  const xml = files.find(
+    (f) => f.name.endsWith(".xml") && f.type !== "directory" && f.text
+  );
+  if (!xml) {
+    throw new Error(
+      "No XML in archive: " + files.map((f) => f.name).join(", ")
+    );
+  }
+  return xml.text;
 }
 
 /**
@@ -127,13 +140,11 @@ function parseWnLmf(xml: string): Record<string, WordnetSense[]> {
 }
 
 /**
- * Build a PWN-offset → English-definition map from Open English WordNet 2025.
- * Regex extraction over the ~89 MB XML — linear and low-memory, unlike a full
- * XML parse (~440 MB heap).
+ * Build a PWN-offset → English-definition map from the OMW English Wordnet.
+ * Regex extraction — linear and low-memory, unlike a full XML parse.
  */
 async function fetchEnglishDefinitions(): Promise<Map<string, string>> {
-  const res = await requestUrl({ url: EWN_URL });
-  const xml = await gunzip(res.arrayBuffer);
+  const xml = await downloadXml(OMW_EN_URL);
 
   const defs = new Map<string, string>();
   const re = /<Synset id="([^"]+)"[^>]*>([\s\S]*?)<\/Synset>/g;
@@ -145,6 +156,14 @@ async function fetchEnglishDefinitions(): Promise<Map<string, string>> {
     if (dm) defs.set(offset, decodeEntities(dm[1]));
   }
   return defs;
+}
+
+let englishDefsPromise: Promise<Map<string, string>> | null = null;
+
+/** Memoized English-definition map — shared across all WordnetProviders. */
+function getEnglishDefinitions(): Promise<Map<string, string>> {
+  if (!englishDefsPromise) englishDefsPromise = fetchEnglishDefinitions();
+  return englishDefsPromise;
 }
 
 /** Fill empty senses with English definitions by synset offset. */
@@ -187,7 +206,7 @@ export class WordnetProvider implements DictionaryProvider {
     this.label = cfg.label;
     this.languages = [cfg.langCode];
     this.stemmer = cfg.stemmer ? newStemmer(cfg.stemmer) : null;
-    this.cachePath = `${CACHE_DIR}/wordnet-${cfg.langCode}.json`;
+    this.cachePath = `${CACHE_DIR}/wordnet-${cfg.langCode}-v2.json`;
   }
 
   get loaded(): boolean {
@@ -212,10 +231,10 @@ export class WordnetProvider implements DictionaryProvider {
     if (await adapter.exists(this.cachePath)) {
       senses = JSON.parse(await adapter.read(this.cachePath));
     } else {
-      const xml = await this.downloadXml();
+      const xml = await downloadXml(this.cfg.url);
       senses = parseWnLmf(xml);
 
-      const enDefs = await fetchEnglishDefinitions();
+      const enDefs = await getEnglishDefinitions();
       backfill(senses, enDefs);
 
       // Strip the synsetId (only needed during backfill) to keep the cache lean.
@@ -238,22 +257,6 @@ export class WordnetProvider implements DictionaryProvider {
     }
 
     this._loaded = true;
-  }
-
-  private async downloadXml(): Promise<string> {
-    const res = await requestUrl({ url: this.cfg.url });
-    const xz = new XzReadableStream(new Blob([res.arrayBuffer]).stream());
-    const tarBuffer = new Uint8Array(await new Response(xz).arrayBuffer());
-    const files = parseTar(tarBuffer);
-    const xml = files.find(
-      (f) => f.name.endsWith(".xml") && f.type !== "directory" && f.text
-    );
-    if (!xml) {
-      throw new Error(
-        "No XML in archive: " + files.map((f) => f.name).join(", ")
-      );
-    }
-    return xml.text;
   }
 
   /** Look up a word: direct → stemmed → prefix. */
@@ -318,4 +321,36 @@ export const spanishProvider = new WordnetProvider({
   label: "Español (OMW)",
   url: `${OMW_BASE}/omw-es-1.4.tar.xz`,
   stemmer: "spanish",
+});
+
+export const japaneseProvider = new WordnetProvider({
+  id: "wordnet-ja",
+  langCode: "ja",
+  label: "日本語 (OMW)",
+  url: `${OMW_BASE}/omw-ja-1.4.tar.xz`,
+  // no Snowball stemmer for Japanese
+});
+
+export const frenchProvider = new WordnetProvider({
+  id: "wordnet-fr",
+  langCode: "fr",
+  label: "Français (OMW)",
+  url: `${OMW_BASE}/omw-fr-1.4.tar.xz`,
+  stemmer: "french",
+});
+
+export const portugueseProvider = new WordnetProvider({
+  id: "wordnet-pt",
+  langCode: "pt",
+  label: "Português (OMW)",
+  url: `${OMW_BASE}/omw-pt-1.4.tar.xz`,
+  stemmer: "portuguese",
+});
+
+export const italianProvider = new WordnetProvider({
+  id: "wordnet-it",
+  langCode: "it",
+  label: "Italiano (OMW)",
+  url: `${OMW_BASE}/omw-it-1.4.tar.xz`,
+  stemmer: "italian",
 });

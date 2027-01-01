@@ -26,6 +26,7 @@ item to the top "Done" section when it ships.
       click tracking for a future stats page)
 - [x] Vocabulary pane (Chinese) — CC-CEDICT lookup (hanzi/pinyin), Tatoeba
       example sentences, 🔊 read + 🌱 harvest, PinyinPop hover, offline-cached dictionary
+- [x] Vocabulary pane — multilingual WordNet (ja/fr/pt/it + es; PWN 3.0 English backfill)
 
 ---
 
@@ -42,13 +43,10 @@ item to the top "Done" section when it ships.
 
 ## 🟡 High impact, medium effort
 
-- [ ] **Vocabulary pane — multilingual** — extend to the 10 Kaakatu reference
-      languages (`planning/multilingual-dictionary-languages.md`). Ships a
-      **per-language source choice** (WordNet / Wiktionary / AI, offline-first
-      fallback) so each user picks their own source. Tiers: (1) WordNet configs
-      for ja/fr/pt/it + source settings, (2) German via OdeNet + Wiktionary
-      provider, (3) AI provider for ko/hi/sw.
-      (Chinese CC-CEDICT + Spanish WordNet pilots shipped — see Done.)
+- [ ] **Vocabulary pane — multilingual (remaining)** — German (OdeNet),
+      Wiktionary + AI providers, and the per-language source-choice settings.
+      (WordNet languages ja/es/fr/pt/it shipped — see Done. Plan:
+      `planning/multilingual-dictionary-languages.md`.)
 - [ ] **Word-level known/unknown highlighting** (LingQ-style) — blue / yellow /
       plain word tracking across all content.
 - [ ] **Full-transcript list view** — dual-language columns + auto-scroll

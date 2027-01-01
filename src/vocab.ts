@@ -10,7 +10,13 @@ import {
 import { convert } from "pinyin-pro";
 import { buildCardMarkdown, appendCardToNote } from "./cards";
 import { TTS } from "./tts";
-import { spanishProvider } from "./wordnet";
+import {
+  spanishProvider,
+  japaneseProvider,
+  frenchProvider,
+  portugueseProvider,
+  italianProvider,
+} from "./wordnet";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_VOCAB = "kaakatu-vocab-view";
@@ -234,12 +240,23 @@ class CcedictProvider implements DictionaryProvider {
 
 // Provider registry + language selector. New languages drop in here.
 const ccedictProvider = new CcedictProvider();
-const providers: DictionaryProvider[] = [ccedictProvider, spanishProvider];
+const providers: DictionaryProvider[] = [
+  ccedictProvider,
+  japaneseProvider,
+  spanishProvider,
+  frenchProvider,
+  portugueseProvider,
+  italianProvider,
+];
 
 /** Tatoeba source-language codes (ISO 639-3) per provider. */
 const TATOEBA_CODES: Record<string, string> = {
   cccedict: "cmn",
+  "wordnet-ja": "jpn",
   "wordnet-es": "spa",
+  "wordnet-fr": "fra",
+  "wordnet-pt": "por",
+  "wordnet-it": "ita",
 };
 
 interface Example {
