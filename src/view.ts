@@ -106,38 +106,6 @@ export class KaakatuView extends ItemView {
     const header = container.createDiv({ cls: "lg-header" });
     header.createEl("h4", { text: "Kaakatu — Language Garden Studio" });
 
-    const controls = header.createDiv({ cls: "lg-header-controls" });
-
-    this.langSelectEl = controls.createEl("select", { cls: "lg-lang-select" });
-    this.langSelectEl.style.display = "none";
-    this.langSelectEl.addEventListener("change", () => {
-      void this.changeLanguage(this.langSelectEl.value);
-    });
-
-    this.clozeToggleEl = controls.createEl("button", {
-      cls: "lg-option-btn",
-      type: "button",
-      text: "Cloze",
-    });
-    this.clozeToggleEl.setAttribute(
-      "title",
-      "Harvest phrases as AI fill-in-the-blank cards (needs a configured AI provider)"
-    );
-    this.clozeToggleEl.addEventListener("click", () => void this.toggleAiCloze());
-
-    this.bidirectionalToggleEl = controls.createEl("button", {
-      cls: "lg-option-btn",
-      type: "button",
-      text: "Both ways",
-    });
-    this.bidirectionalToggleEl.setAttribute(
-      "title",
-      "Harvest cards as recognition + production (:::) instead of recognition only"
-    );
-    this.bidirectionalToggleEl.addEventListener("click", () =>
-      void this.toggleBidirectional()
-    );
-
     const form = container.createEl("form", { cls: "lg-url-form" });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -154,6 +122,42 @@ export class KaakatuView extends ItemView {
 
     const playerWrap = container.createDiv({ cls: "lg-player" });
     this.playerInnerEl = playerWrap.createDiv({ cls: "lg-player-inner" });
+
+    // Toolbar under the player: language picker + harvest-mode toggles.
+    const toolbar = container.createDiv({ cls: "lg-toolbar" });
+
+    this.langSelectEl = toolbar.createEl("select", { cls: "lg-lang-select" });
+    this.langSelectEl.style.display = "none";
+    this.langSelectEl.addEventListener("change", () => {
+      void this.changeLanguage(this.langSelectEl.value);
+    });
+
+    const harvestControls = toolbar.createDiv({ cls: "lg-harvest-controls" });
+    harvestControls.createSpan({ cls: "lg-harvest-label", text: "Cards:" });
+
+    this.clozeToggleEl = harvestControls.createEl("button", {
+      cls: "lg-option-btn",
+      type: "button",
+      text: "Cloze",
+    });
+    this.clozeToggleEl.setAttribute(
+      "title",
+      "Harvest phrases as AI fill-in-the-blank cards (needs a configured AI provider)"
+    );
+    this.clozeToggleEl.addEventListener("click", () => void this.toggleAiCloze());
+
+    this.bidirectionalToggleEl = harvestControls.createEl("button", {
+      cls: "lg-option-btn",
+      type: "button",
+      text: "Both ways",
+    });
+    this.bidirectionalToggleEl.setAttribute(
+      "title",
+      "Harvest cards as recognition + production (:::) instead of recognition only"
+    );
+    this.bidirectionalToggleEl.addEventListener("click", () =>
+      void this.toggleBidirectional()
+    );
 
     this.noticeEl = container.createDiv({ cls: "lg-notice" });
     this.nowPlayingEl = container.createDiv({ cls: "lg-transcript" });

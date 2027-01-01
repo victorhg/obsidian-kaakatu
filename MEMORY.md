@@ -44,11 +44,11 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   Vocabulary, About) instead of a flat list; each row surfaces a `displayValue`
   and AI shows a `status: "warning"` when enabled but unconfigured.
 - **Per-video harvest options** (`settings.videoOptions`, keyed by video id): two
-  toggle buttons in the Studio header — **Cloze** (AI blanks the salient word
-  via `aiMakeCloze` → `appendClozeSeed`) and **Both ways** (bidirectional cards,
-  SR's `:::` single-line / `??` multi-line separators). **Hide translation**
-  (`hideTranslation`, global) hides the inline transcript translation for
-  comprehension checks.
+  toggle buttons in the Studio toolbar (under the player) — **Cloze** (AI blanks
+  the salient word via `aiMakeCloze` → `appendClozeSeed`) and **Both ways**
+  (bidirectional cards, SR's `:::` single-line / `??` multi-line separators).
+  **Hide translation** (`hideTranslation`, global) hides the inline transcript
+  translation for comprehension checks.
 - **Translation** (`src/translate.ts`): Google free endpoint
   (`translate.googleapis.com`, `sl=auto` → main language). Target language is
   detected from the caption track and written as `targetLanguage` frontmatter.
@@ -156,7 +156,7 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   Wiktionary dropped — ko/hi/sw stay AI-only.
 - ✅ Translation hide toggle (`hideTranslation`) — hides the inline transcript
   translation for comprehension checks.
-- ✅ Per-video harvest toggles (Studio header) — AI cloze (`aiMakeCloze`) and
+- ✅ Per-video harvest toggles (Studio toolbar) — AI cloze (`aiMakeCloze`) and
   bidirectional cards (`:::` / `??`), persisted per video in `videoOptions`.
 - ⬜ later: word-tracking, audio/TTS, exports (see `planning/future-features.html`)
 
