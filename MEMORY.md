@@ -61,9 +61,9 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
 - **TTS** (`src/tts.ts`): browser speech (default) / Google / OpenAI-compatible
   providers, mirroring SR's `ttsProvider`/`ttsVoice`/`ttsBaseUrl`/`ttsApiKey`/
   `ttsModel` config. Browser speech produces no file (can't be embedded on cards).
-  Card audio (`attachAudioToCards`, default off) is saved to
-  `<notesFolder>/audio/` and size-capped (`audioMaxCacheMb`, default 50) with
-  oldest-first eviction; `audioOnQuestion` puts it on the card's front.
+  Card audio (`attachAudioToCards`, default off) is saved to `audioFolder`
+  (blank = `<notesFolder>/audio/`) and size-capped (`audioMaxCacheMb`, default 50)
+  with oldest-first eviction; `audioOnQuestion` puts it on the card's front.
 - **Audio playlist** (`src/listen.ts`): scans the vault for flashcards, plays
   them as a review modal (reveal meaning, continuous / shadow play), and records
   clicks into `listenStats` (in `data.json`) for a future stats page.

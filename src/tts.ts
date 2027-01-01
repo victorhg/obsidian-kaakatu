@@ -81,7 +81,9 @@ export class TTS {
 
     const cleaned = this.cleanText(text);
     const fileName = this.getCacheFileName(this.audioKey(cleaned, settings));
-    const dir = settings.notesFolder ? `${settings.notesFolder}/audio` : "audio";
+    const dir =
+      settings.audioFolder ||
+      (settings.notesFolder ? `${settings.notesFolder}/audio` : "audio");
     const filePath = `${dir}/${fileName}`;
 
     if (!(await app.vault.adapter.exists(filePath))) {

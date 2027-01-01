@@ -56,6 +56,7 @@ export interface KaakatuSettings {
   ttsApiKey: string;
   ttsModel: string;
   attachAudioToCards: boolean;
+  audioFolder: string;
   audioMaxCacheMb: number;
   audioOnQuestion: boolean;
   listenModalWidth: number;
@@ -91,6 +92,7 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   ttsApiKey: "",
   ttsModel: "kokoro",
   attachAudioToCards: false,
+  audioFolder: "",
   audioMaxCacheMb: 50,
   audioOnQuestion: false,
   listenModalWidth: 60,
@@ -323,6 +325,11 @@ export class KaakatuSettingTab extends PluginSettingTab {
                 name: "Attach audio to cards",
                 desc: "Save the generated audio into the vault and embed it on harvested flashcards (opt-in; uses vault space).",
                 control: { type: "toggle", key: "attachAudioToCards" },
+              },
+              {
+                name: "Audio folder",
+                desc: "Where card audio files are saved. Leave blank to use a subfolder of the notes folder.",
+                control: { type: "folder", key: "audioFolder", includeRoot: false },
               },
               {
                 name: "Max audio cache",
