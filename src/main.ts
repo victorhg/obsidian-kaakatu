@@ -22,7 +22,8 @@ import { buildCardMarkdown, appendCardToNote } from "./cards";
 import { translate } from "./translate";
 import { TTS } from "./tts";
 import { pronunciation } from "./pronunciation";
-import { analyzeContent, saveAnalysis, parseFronts } from "./analyze";
+import { analyzeContent, saveAnalysis, parseFronts, findCollectionDuplicates } from "./analyze";
+import { analyzeSrsCollection, saveSrsReport } from "./srs";
 import { ListenModal, ListenStats } from "./listen";
 import { VocabView, VIEW_TYPE_VOCAB } from "./vocab";
 
@@ -104,6 +105,12 @@ export default class KaakatuPlugin extends Plugin {
       id: "analyze-note",
       name: "Analyze this flashcards note",
       callback: () => void this.analyzeActiveNote(),
+    });
+
+    this.addCommand({
+      id: "analyze-srs",
+      name: "Analyze spaced repetition data",
+      callback: () => void this.analyzeSrsData(),
     });
 
     this.addCommand({
@@ -480,6 +487,13 @@ export default class KaakatuPlugin extends Plugin {
       const content = await this.app.vault.read(file);
       const analysis = analyzeContent(content);
 
+      // Collection-wide duplicate scan (the phrase re-harvested across notes).
+      try {
+        analysis.collection = await findCollectionDuplicates(this.app.vault);
+      } catch {
+        // Duplicate scan failed — still save the note-local analysis.
+      }
+
       // AI enrichment (summary + difficulty) when a provider is configured.
       const hasAi =
         this.getApiKey() !== "" || this.settings.aiProvider === "local";
@@ -518,6 +532,35 @@ export default class KaakatuPlugin extends Plugin {
       working.hide();
       new Notice(
         `Kaakatu: ✗ analysis failed — ${err instanceof Error ? err.message : err}`,
+        12000
+      );
+    }
+  }
+
+  private async analyzeSrsData() {
+    const working = new Notice("Kaakatu: analysing spaced repetition data…", 0);
+    try {
+      const report = await analyzeSrsCollection(this.app.vault);
+      const path = await saveSrsReport(
+        this.app.vault,
+        this.settings.notesFolder,
+        report
+      );
+
+      const out = this.app.vault.getAbstractFileByPath(path);
+      if (out instanceof TFile) {
+        await this.app.workspace.getLeaf(true).openFile(out);
+      }
+
+      working.hide();
+      new Notice(
+        `Kaakatu: ✓ SRS report → ${path} (${report.cardsTotal} cards, ${report.leeches.length} leeches)`,
+        8000
+      );
+    } catch (err) {
+      working.hide();
+      new Notice(
+        `Kaakatu: ✗ SRS analysis failed — ${err instanceof Error ? err.message : err}`,
         12000
       );
     }

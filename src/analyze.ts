@@ -19,6 +19,40 @@ export interface CardAnalysis {
   summary?: string;
   /** AI-generated difficulty label (optional). */
   difficulty?: string;
+  /** Collection-wide duplicate scan (optional, attached by the caller). */
+  collection?: CollectionDupReport;
+}
+
+/** A group of cards that repeat across the collection. */
+export interface CollectionDupGroup {
+  /** Canonical text, or the distinct raw forms joined for near-duplicates. */
+  text: string;
+  /** Up to 3 distinct raw forms (for near-duplicates). */
+  samples: string[];
+  /** Total number of card occurrences. */
+  occurrences: number;
+  /** Number of distinct notes the card appears in. */
+  files: number;
+  /** Up to 5 note paths containing the card. */
+  fileList: string[];
+}
+
+export interface CollectionDupReport {
+  totalNotes: number;
+  totalCards: number;
+  /** Exact matches appearing in more than one note. */
+  exact: CollectionDupGroup[];
+  /** Normalized (case/diacritic/punctuation-folded) matches across notes. */
+  near: CollectionDupGroup[];
+}
+
+/** Fold a front to a comparison key: lowercase, strip diacritics + punctuation. */
+function normalizeKey(front: string): string {
+  return front
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
 /** Extract card fronts (text before "::", or cloze lines with "=="). */
@@ -117,6 +151,84 @@ export function analyzeContent(content: string): CardAnalysis {
   };
 }
 
+/**
+ * Scan every Markdown note in the vault and group cards that repeat across
+ * notes. Exact groups match on the raw front text; near groups match after
+ * case/diacritic/punctuation folding. This is the collection-hygiene signal:
+ * a phrase re-harvested from multiple videos is almost always a candidate
+ * for merging or suspension.
+ */
+export async function findCollectionDuplicates(
+  vault: Vault
+): Promise<CollectionDupReport> {
+  const files = vault.getMarkdownFiles();
+
+  const exact = new Map<string, { occurrences: number; files: Set<string> }>();
+  const near = new Map<
+    string,
+    { occurrences: number; files: Set<string>; samples: Set<string> }
+  >();
+
+  let totalCards = 0;
+
+  for (const file of files) {
+    const content = await vault.cachedRead(file);
+    const fronts = parseFronts(content);
+    totalCards += fronts.length;
+
+    const seenExact = new Set<string>();
+    for (const f of fronts) {
+      if (!seenExact.has(f)) {
+        seenExact.add(f);
+        const e = exact.get(f) ?? { occurrences: 0, files: new Set() };
+        e.occurrences++;
+        e.files.add(file.path);
+        exact.set(f, e);
+      }
+
+      const key = normalizeKey(f);
+      if (!key) continue;
+      const n = near.get(key) ?? {
+        occurrences: 0,
+        files: new Set(),
+        samples: new Set(),
+      };
+      n.occurrences++;
+      n.files.add(file.path);
+      if (n.samples.size < 3) n.samples.add(f);
+      near.set(key, n);
+    }
+  }
+
+  const toGroups = (
+    map: Map<string, { occurrences: number; files: Set<string>; samples?: Set<string> }>,
+    wantNear: boolean
+  ): CollectionDupGroup[] => {
+    const groups: CollectionDupGroup[] = [];
+    for (const [text, v] of map) {
+      if (v.files.size <= 1) continue; // only cross-note repetition matters here
+      const samples = v.samples ? [...v.samples] : [text];
+      groups.push({
+        text: wantNear ? samples.join(" / ") : text,
+        samples,
+        occurrences: v.occurrences,
+        files: v.files.size,
+        fileList: [...v.files].slice(0, 5),
+      });
+    }
+    return groups
+      .sort((a, b) => b.files - a.files || b.occurrences - a.occurrences)
+      .slice(0, 60);
+  };
+
+  return {
+    totalNotes: files.length,
+    totalCards,
+    exact: toGroups(exact, false),
+    near: toGroups(near, true),
+  };
+}
+
 export function buildAnalysisNote(
   sourceName: string,
   a: CardAnalysis
@@ -132,8 +244,45 @@ export function buildAnalysisNote(
     `${a.duplicates.length} duplicates`,
     `${a.deadMarkers.length} dead markers`,
   ];
+  if (a.collection) {
+    summary.push(
+      `${a.collection.exact.length} repeated across notes`,
+      `${a.collection.near.length} near-duplicates`
+    );
+  }
   lines.push(`**${summary.join(" · ")}**`);
   lines.push("");
+
+  if (a.collection) {
+    lines.push("## Repeated across notes");
+    lines.push("");
+    lines.push(
+      `Scanned ${a.collection.totalNotes} notes · ${a.collection.totalCards} cards.`
+    );
+    lines.push("");
+    if (a.collection.exact.length) {
+      lines.push("| Card | Notes | Occurrences |");
+      lines.push("|---|---|---|");
+      for (const g of a.collection.exact) {
+        lines.push(`| ${g.text} | ${g.files} | ${g.occurrences} |`);
+      }
+      lines.push("");
+    } else {
+      lines.push("_No exact duplicates across notes._");
+      lines.push("");
+    }
+
+    if (a.collection.near.length) {
+      lines.push("## Near-duplicates");
+      lines.push("");
+      lines.push("| Forms | Notes | Occurrences |");
+      lines.push("|---|---|---|");
+      for (const g of a.collection.near) {
+        lines.push(`| ${g.samples.join(" / ")} | ${g.files} | ${g.occurrences} |`);
+      }
+      lines.push("");
+    }
+  }
 
   if (a.difficulty) {
     lines.push("## Difficulty");
