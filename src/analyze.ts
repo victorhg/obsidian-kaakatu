@@ -55,22 +55,50 @@ function normalizeKey(front: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
-/** Extract card fronts (text before "::", or cloze lines with "=="). */
+/** Strip cloze markers (`==x==`), hints (`^[...]`), and leading list markers. */
+function cleanFront(s: string): string {
+  return s
+    .replace(/==[^=]*==/g, "")
+    .replace(/\^\[[^\]]*\]/g, "")
+    .replace(/^[\s\d.*#•·-]+/, "")
+    .trim();
+}
+
+/** Extract card fronts (single-line `::`/`:::`, cloze `==`, and multi-line
+ * cards where the front is the line above a bare `?`/`??` separator). */
 export function parseFronts(content: string): string[] {
   const fronts: string[] = [];
-  for (const raw of content.split("\n")) {
-    const s = raw.trim();
+  const lines = content.split("\n");
+  let prev = "";
+  for (let i = 0; i < lines.length; i++) {
+    const s = lines[i].replace(/<!--SR:!.*?-->/g, "").trim();
     if (!s) continue;
-    if (/^\[\[[^\]]*\]\]$/.test(s)) continue; // date header
-    if (/^[═]+$/.test(s)) continue; // section divider
+    if (/^\[\[[^\]]*\]\]$/.test(s)) {
+      prev = "";
+      continue; // date header
+    }
+    if (/^[═]+$/.test(s)) {
+      prev = "";
+      continue; // section divider
+    }
+
+    // Multi-line card: the front sits directly above a bare ? / ?? separator.
+    if (s === "?" || s === "??") {
+      if (prev && !/^!\[\[/.test(prev)) {
+        const front = cleanFront(prev);
+        if (front) fronts.push(front);
+      }
+      prev = "";
+      continue;
+    }
 
     let front = "";
     if (s.includes("::")) front = s.split("::", 1)[0];
     else if (s.includes("==")) front = s;
-    else continue;
 
-    front = front.replace(/==[^=]*==/g, "").replace(/^[\s\d.*#•·-]+/, "");
-    if (/[\u4e00-\u9fff]/.test(front)) fronts.push(front.trim());
+    front = cleanFront(front);
+    if (front) fronts.push(front);
+    prev = s;
   }
   return fronts;
 }

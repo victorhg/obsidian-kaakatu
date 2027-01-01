@@ -12,7 +12,7 @@ import { TFile, Vault } from "obsidian";
  *
  *  2. Card-level schedule (flashcards) lives in HTML comments after each card:
  *       SM-2  (default): <!--SR:!2024-01-01,4,270-->
- *       FSRS:            <!--SR:!fsrs,<dueMs>,<interval>,<stability>,<difficulty>,<state>,<reps>,<lapses>,<learningSteps>,<lastReviewMs>-->
+ *       FSRS:            <!--SR:!fsrs,<dueISO>,<interval>,<stability>,<difficulty>,<state>,<reps>,<lapses>,<learningSteps>,<lastReviewISO>-->
  *       Suspended card:  <!--SR:!2024-01-01,4,270,suspended-->
  *       New (unreviewed) card uses the sentinel due date "2000-01-01".
  */
@@ -145,20 +145,22 @@ function parseCardSegment(
   if (!parts.length) return null;
 
   if (parts[0] === "fsrs") {
-    // !fsrs,<dueMs>,<interval>,<stability>,<difficulty>,<state>,<reps>,<lapses>,<learningSteps>,<lastReviewMs>
-    const dueMs = Number(parts[1]);
-    const interval = Number(parts[2]);
-    const stability = Number(parts[3]);
-    const difficulty = Number(parts[4]);
+    // !fsrs,<dueISO>,<interval>,<stability>,<difficulty>,<state>,<reps>,<lapses>,<learningSteps>,<lastReviewISO|->
+    // Due and last-review are ISO timestamps (e.g. "2027-01-06T17:16:34.897Z"),
+    // stability/difficulty are floats, the rest are ints.
+    const dueIso = parts[1] ?? "";
+    const interval = parseFloat(parts[2]);
+    const stability = parseFloat(parts[3]);
+    const difficulty = parseFloat(parts[4]);
     const state = Number(parts[5]);
     const reps = Number(parts[6]);
     const lapses = Number(parts[7]);
-    const due =
-      Number.isFinite(dueMs) && dueMs > 0 ? new Date(dueMs).toISOString() : NEW_CARD_DUE;
-    const isNew = state === 0 || reps === 0 || !Number.isFinite(dueMs);
+    const dueDate = new Date(dueIso);
+    const hasDue = !Number.isNaN(dueDate.getTime());
+    const isNew = state === 0 || reps === 0 || !hasDue;
     return {
       algorithm: "FSRS",
-      due,
+      due: hasDue ? dueDate.toISOString() : NEW_CARD_DUE,
       interval: Number.isFinite(interval) ? interval : 0,
       ease: difficultyToEase(Number.isFinite(difficulty) ? difficulty : 5.5),
       stability: Number.isFinite(stability) ? stability : undefined,
@@ -167,7 +169,7 @@ function parseCardSegment(
       reps: Number.isFinite(reps) ? reps : undefined,
       lapses: Number.isFinite(lapses) ? lapses : undefined,
       front: fallbackFront,
-      suspended: false,
+      suspended: parts.includes("suspended"),
       isNew,
     };
   }
