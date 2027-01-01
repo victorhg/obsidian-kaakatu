@@ -18,12 +18,8 @@ import {
   italianProvider,
   germanProvider,
 } from "./wordnet";
-import {
-  koreanProvider,
-  hindiProvider,
-  swahiliProvider,
-  setAiResolver,
-} from "./ai-dict";
+import { AiProvider, setAiResolver } from "./ai-dict";
+import { LANGUAGES, LanguageDef } from "./vocab-config";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_VOCAB = "kaakatu-vocab-view";
@@ -245,33 +241,26 @@ class CcedictProvider implements DictionaryProvider {
   }
 }
 
-// Provider registry + language selector. New languages drop in here.
+// Source registry: source id → provider instance.
 const ccedictProvider = new CcedictProvider();
-const providers: DictionaryProvider[] = [
-  ccedictProvider,
-  japaneseProvider,
-  spanishProvider,
-  frenchProvider,
-  portugueseProvider,
-  italianProvider,
-  germanProvider,
-  koreanProvider,
-  hindiProvider,
-  swahiliProvider,
-];
-
-/** Tatoeba source-language codes (ISO 639-3) per provider. */
-const TATOEBA_CODES: Record<string, string> = {
-  cccedict: "cmn",
-  "wordnet-ja": "jpn",
-  "wordnet-es": "spa",
-  "wordnet-fr": "fra",
-  "wordnet-pt": "por",
-  "wordnet-it": "ita",
-  "wordnet-de": "deu",
-  "ai-ko": "kor",
-  "ai-hi": "hin",
-  "ai-sw": "swh",
+const sources: Record<string, DictionaryProvider> = {
+  cccedict: ccedictProvider,
+  "wordnet-ja": japaneseProvider,
+  "wordnet-es": spanishProvider,
+  "wordnet-fr": frenchProvider,
+  "wordnet-pt": portugueseProvider,
+  "wordnet-it": italianProvider,
+  "wordnet-de": germanProvider,
+  "ai-zh": new AiProvider("zh"),
+  "ai-ja": new AiProvider("ja"),
+  "ai-es": new AiProvider("es"),
+  "ai-fr": new AiProvider("fr"),
+  "ai-pt": new AiProvider("pt"),
+  "ai-it": new AiProvider("it"),
+  "ai-de": new AiProvider("de"),
+  "ai-ko": new AiProvider("ko"),
+  "ai-hi": new AiProvider("hi"),
+  "ai-sw": new AiProvider("sw"),
 };
 
 interface Example {
@@ -357,9 +346,9 @@ export class VocabView extends ItemView {
     });
 
     this.langEl = header.createEl("select", { cls: "kaakatu-vocab-lang" });
-    for (const p of providers) {
-      const opt = this.langEl.createEl("option", { text: p.label });
-      opt.value = p.id;
+    for (const lang of LANGUAGES) {
+      const opt = this.langEl.createEl("option", { text: lang.label });
+      opt.value = lang.id;
     }
     this.langEl.addEventListener("change", () => void this.onLanguageChanged());
 
@@ -403,22 +392,39 @@ export class VocabView extends ItemView {
   }
 
   private async initDictionary() {
-    await this.ensureProvider(this.activeProvider());
+    const primary = this.primarySource();
+    if (primary) await this.ensureLoaded(primary);
   }
 
-  private activeProvider(): DictionaryProvider {
+  private activeLanguage(): LanguageDef {
     const id = this.langEl?.value;
-    return providers.find((p) => p.id === id) ?? providers[0];
+    return LANGUAGES.find((l) => l.id === id) ?? LANGUAGES[0];
   }
 
-  private async ensureProvider(p: DictionaryProvider): Promise<boolean> {
+  /** The enabled, ordered source ids for a language. */
+  private sourcesFor(lang: LanguageDef): string[] {
+    const configured = this.plugin.settings.vocabSources?.[lang.id];
+    return configured && configured.length ? configured : lang.defaultEnabled;
+  }
+
+  /** The first source of the active language (drives the status line). */
+  private primarySource(): DictionaryProvider | undefined {
+    const lang = this.activeLanguage();
+    return sources[this.sourcesFor(lang)[0]];
+  }
+
+  private statusFor(p: DictionaryProvider): string {
+    return p.id.startsWith("ai-")
+      ? "AI definitions · online (cached)"
+      : `${p.count.toLocaleString()} words · ${p.label} · offline`;
+  }
+
+  private async ensureLoaded(p: DictionaryProvider): Promise<boolean> {
     if (p.loaded) return true;
     this.renderStatus(`Loading ${p.label}…`);
     try {
       await p.ensureLoaded(this.app);
-      this.renderStatus(
-        `${p.count.toLocaleString()} words · ${p.label} · offline`
-      );
+      this.renderStatus(this.statusFor(p));
       return true;
     } catch (err) {
       this.renderStatus(
@@ -429,13 +435,9 @@ export class VocabView extends ItemView {
   }
 
   private async onLanguageChanged() {
-    const provider = this.activeProvider();
-    if (await this.ensureProvider(provider)) {
-      if (provider.id.startsWith("ai-")) {
-        this.renderStatus("AI definitions · online (cached)");
-      }
-      void this.runSearch();
-    }
+    const primary = this.primarySource();
+    if (primary) await this.ensureLoaded(primary);
+    void this.runSearch();
   }
 
   /** Called from the "Look up selection" command with a pre-filled query. */
@@ -452,10 +454,32 @@ export class VocabView extends ItemView {
       return;
     }
 
-    const provider = this.activeProvider();
-    if (!(await this.ensureProvider(provider))) return;
+    const lang = this.activeLanguage();
+    const ids = this.sourcesFor(lang);
 
-    this.renderResults(await provider.lookup(q), q);
+    // Make sure the primary source is loaded (for the status line).
+    const primary = sources[ids[0]];
+    if (primary && !primary.loaded && !(await this.ensureLoaded(primary))) {
+      return;
+    }
+
+    this.renderResults(await this.lookupChain(ids, q), q);
+  }
+
+  /** Try each enabled source in order; first non-empty result wins. */
+  private async lookupChain(ids: string[], q: string): Promise<VocabEntry[]> {
+    for (const id of ids) {
+      const provider = sources[id];
+      if (!provider) continue;
+      try {
+        await provider.ensureLoaded(this.app);
+        const results = await provider.lookup(q);
+        if (results.length) return results;
+      } catch {
+        // try the next source
+      }
+    }
+    return [];
   }
 
   private renderStatus(text: string) {
@@ -546,7 +570,7 @@ export class VocabView extends ItemView {
     container.style.display = "block";
     toggle.setText("Examples ▾");
 
-    const from = TATOEBA_CODES[this.activeProvider().id] ?? "cmn";
+    const from = this.activeLanguage().tatoeba;
     const cacheKey = `${from}:${e.headword}`;
 
     if (exampleCache.has(cacheKey)) {

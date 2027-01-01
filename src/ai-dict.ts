@@ -5,9 +5,8 @@ import type { VocabEntry, DictionaryProvider } from "./vocab";
 
 /**
  * AI-backed dictionary provider: defines a word on demand via the configured
- * AI provider, cached per word. This is the universal fallback for languages
- * with no offline wordnet (ko / hi / sw), and later a per-language source
- * option for every language.
+ * AI provider, cached per word. The universal online source — a per-language
+ * fallback for every target language, and the only source for ko/hi/sw.
  */
 
 type AiResolver = () => AiConfig | null;
@@ -23,6 +22,13 @@ export function setAiResolver(fn: AiResolver): void {
 const cache = new Map<string, VocabEntry[]>();
 
 const LANG_NAMES: Record<string, string> = {
+  zh: "Mandarin Chinese",
+  ja: "Japanese",
+  es: "Spanish",
+  fr: "French",
+  pt: "Portuguese",
+  it: "Italian",
+  de: "German",
   ko: "Korean",
   hi: "Hindi",
   sw: "Swahili",
@@ -74,14 +80,13 @@ function parseDefinitions(raw: string): string[] {
 
 export class AiProvider implements DictionaryProvider {
   readonly id: string;
-  readonly label: string;
+  readonly label = "AI";
   readonly languages: string[];
   readonly loaded = true;
   readonly count = 0;
 
-  constructor(private langCode: string, label: string) {
+  constructor(private langCode: string) {
     this.id = `ai-${langCode}`;
-    this.label = label;
     this.languages = [langCode];
   }
 
@@ -126,7 +131,3 @@ export class AiProvider implements DictionaryProvider {
     }
   }
 }
-
-export const koreanProvider = new AiProvider("ko", "한국어 (AI)");
-export const hindiProvider = new AiProvider("hi", "हिन्दी (AI)");
-export const swahiliProvider = new AiProvider("sw", "Kiswahili (AI)");

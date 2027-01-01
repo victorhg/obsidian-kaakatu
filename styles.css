@@ -413,6 +413,14 @@
   flex: none;
 }
 
+.kaakatu-vocab-source-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 12px;
+  cursor: pointer;
+}
+
 .kaakatu-vocab-examples-toggle {
   margin-top: 8px;
   padding: 2px 10px;

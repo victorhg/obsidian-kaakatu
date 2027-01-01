@@ -8,6 +8,7 @@ import {
 import type KaakatuPlugin from "./main";
 import { chatCompletion } from "./ai";
 import { TTS } from "./tts";
+import { LANGUAGES as VOCAB_LANGUAGES } from "./vocab-config";
 
 export type CardFormat = "multi-line" | "single-line";
 export type TtsProvider = "browser" | "google" | "openai-compatible";
@@ -50,6 +51,8 @@ export interface KaakatuSettings {
   listenModalWidth: number;
   listenModalHeight: number;
   listenFontSize: number;
+  /** Language id → ordered enabled dictionary source ids (user-configurable). */
+  vocabSources: Record<string, string[]>;
 }
 
 export const DEFAULT_SETTINGS: KaakatuSettings = {
@@ -80,6 +83,7 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   listenModalWidth: 60,
   listenModalHeight: 60,
   listenFontSize: 22,
+  vocabSources: {},
 };
 
 export const LANGUAGES: Record<string, string> = {
@@ -336,6 +340,30 @@ export class KaakatuSettingTab extends PluginSettingTab {
       },
 
       {
+        type: "group",
+        heading: "Vocabulary",
+        items: VOCAB_LANGUAGES.map((lang) => ({
+          name: lang.label,
+          desc: "Dictionary sources (tried in order, offline first).",
+          render: (setting) => {
+            const controlEl = setting.controlEl;
+            controlEl.empty();
+            for (const source of lang.sources) {
+              const label = controlEl.createEl("label", {
+                cls: "kaakatu-vocab-source-toggle",
+              });
+              const checkbox = label.createEl("input", { type: "checkbox" });
+              checkbox.checked = this.isSourceEnabled(lang.id, source.id);
+              label.createSpan({ text: source.label });
+              checkbox.addEventListener("change", () =>
+                void this.setSourceEnabled(lang.id, source.id, checkbox.checked)
+              );
+            }
+          },
+        })),
+      },
+
+      {
         type: "page",
         name: "About",
         page: () => new AboutPage(this.plugin),
@@ -349,6 +377,32 @@ export class KaakatuSettingTab extends PluginSettingTab {
 
   async setControlValue(key: string, value: unknown): Promise<void> {
     (this.plugin.settings as unknown as Record<string, unknown>)[key] = value;
+    await this.plugin.saveSettings();
+  }
+
+  private enabledSources(langId: string): string[] {
+    const configured = this.plugin.settings.vocabSources?.[langId];
+    if (configured && configured.length) return configured;
+    return VOCAB_LANGUAGES.find((l) => l.id === langId)?.defaultEnabled ?? [];
+  }
+
+  private isSourceEnabled(langId: string, sourceId: string): boolean {
+    return this.enabledSources(langId).includes(sourceId);
+  }
+
+  private async setSourceEnabled(
+    langId: string,
+    sourceId: string,
+    enabled: boolean
+  ): Promise<void> {
+    const lang = VOCAB_LANGUAGES.find((l) => l.id === langId);
+    if (!lang) return;
+    const current = new Set(this.enabledSources(langId));
+    if (enabled) current.add(sourceId);
+    else current.delete(sourceId);
+    // Keep the canonical (offline-first) order regardless of toggle order.
+    const ordered = lang.sources.map((s) => s.id).filter((id) => current.has(id));
+    this.plugin.settings.vocabSources[langId] = ordered;
     await this.plugin.saveSettings();
   }
 
