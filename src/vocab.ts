@@ -144,7 +144,10 @@ class CcedictProvider implements DictionaryProvider {
   async ensureLoaded(app: App): Promise<void> {
     if (this._loaded) return;
     if (this.loading) return this.loading;
-    this.loading = this.load(app);
+    this.loading = this.load(app).catch((err) => {
+      this.loading = null; // allow a retry on the next call
+      throw err;
+    });
     await this.loading;
   }
 
@@ -404,7 +407,7 @@ export class VocabView extends ItemView {
   /** The enabled, ordered source ids for a language. */
   private sourcesFor(lang: LanguageDef): string[] {
     const configured = this.plugin.settings.vocabSources?.[lang.id];
-    return configured && configured.length ? configured : lang.defaultEnabled;
+    return configured !== undefined ? configured : lang.defaultEnabled;
   }
 
   /** The first source of the active language (drives the status line). */
@@ -457,10 +460,17 @@ export class VocabView extends ItemView {
     const lang = this.activeLanguage();
     const ids = this.sourcesFor(lang);
 
-    // Make sure the primary source is loaded (for the status line).
-    const primary = sources[ids[0]];
-    if (primary && !primary.loaded && !(await this.ensureLoaded(primary))) {
+    if (!ids.length) {
+      this.renderStatus("No dictionary sources enabled (Settings → Vocabulary)");
+      this.renderResults([], q);
       return;
+    }
+
+    // Load the primary source for the status line; don't abort the chain if it
+    // fails — lookupChain() falls through to the next enabled source.
+    const primary = sources[ids[0]];
+    if (primary && !primary.loaded) {
+      await this.ensureLoaded(primary);
     }
 
     this.renderResults(await this.lookupChain(ids, q), q);

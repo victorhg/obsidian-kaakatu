@@ -73,6 +73,9 @@ item to the top "Done" section when it ships.
 - [ ] Per-video target-language override (auto-detected only for now)
 - [ ] BRAT + community plugin submission
 - [ ] Mobile support (currently `isDesktopOnly`)
+- [ ] Vocabulary: unload/LRU loaded dictionaries (cap memory as more languages load)
+- [ ] Vocabulary: disk-cache AI definitions (persist across reloads, save tokens)
+- [ ] Vocabulary: note that examples need network ("offline" status is definitions-only)
 
 ---
 

@@ -223,7 +223,10 @@ export class WordnetProvider implements DictionaryProvider {
   async ensureLoaded(app: App): Promise<void> {
     if (this._loaded) return;
     if (this.loading) return this.loading;
-    this.loading = this.load(app);
+    this.loading = this.load(app).catch((err) => {
+      this.loading = null; // allow a retry on the next call
+      throw err;
+    });
     await this.loading;
   }
 

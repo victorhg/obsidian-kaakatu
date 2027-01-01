@@ -382,7 +382,7 @@ export class KaakatuSettingTab extends PluginSettingTab {
 
   private enabledSources(langId: string): string[] {
     const configured = this.plugin.settings.vocabSources?.[langId];
-    if (configured && configured.length) return configured;
+    if (configured !== undefined) return configured;
     return VOCAB_LANGUAGES.find((l) => l.id === langId)?.defaultEnabled ?? [];
   }
 
