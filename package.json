@@ -1,6 +1,6 @@
 {
   "name": "kaakatu",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Grow the language you love. Follow YouTube transcripts in sync, practice shadowing, and harvest phrases as Spaced Repetition flashcards.",
   "main": "main.js",
   "author": "Victor Hugo Germano (https://github.com/victorhg)",
