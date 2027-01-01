@@ -69,6 +69,16 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   to `window.getSelection()` for reading view (where the editor selection is
   empty). All four selection commands (Read it to me, Harvest, Explain grammar,
   AI cloze) use it.
+- **Vocabulary pane** (`src/vocab.ts`): right-sidebar dictionary view
+  (`VIEW_TYPE_VOCAB`, ribbon "languages", commands "Open vocabulary" +
+  "Look up selection in vocabulary"). Chinese only for now: CC-CEDICT (125k
+  entries) downloaded on first use (~4 MB gzip) and cached at
+  `.obsidian/plugins/kaakatu/cache/cc-cedict.txt.gz`, indexed in-memory with
+  hanzi + numbered-pinyin + toneless-pinyin keys. Pinyin normalization via
+  `pinyin-pro` (`convert` symbol↔num, `ü`→`v`). Example sentences from Tatoeba
+  (`api_v0/search?from=cmn&to=eng`, CC BY 2.0 FR), cached per word. Headword /
+  traditional / examples render through `MarkdownRenderer` so **PinyinPop**
+  hover attaches. 🔊 = `TTS.speak`; 🌱 = `buildCardMarkdown` → `Vocabulary.md`.
 - **Tooling:** esbuild (CJS), TypeScript via `tsc -noEmit -skipLibCheck`.
   `main.js` is git-ignored build output.
 
@@ -110,6 +120,9 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   aloud via the configured TTS provider, with a persistent “reading…” notice
   that hides on finish). Uses `getSelectionText()` which falls back to
   `window.getSelection()` so it also works in reading view.
+- ✅ Vocabulary pane (Chinese) (`src/vocab.ts` — search hanzi/pinyin → CC-CEDICT
+  entry with pinyin + definitions, 🔊 read aloud, 🌱 harvest → `Vocabulary.md`,
+  Tatoeba example sentences, PinyinPop hover, offline-cached dictionary)
 - ⬜ later: word-tracking, audio/TTS, exports (see `planning/future-features.html`)
 
 ## Gotchas

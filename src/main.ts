@@ -24,6 +24,7 @@ import { TTS } from "./tts";
 import { pronunciation } from "./pronunciation";
 import { analyzeContent, saveAnalysis, parseFronts } from "./analyze";
 import { ListenModal, ListenStats } from "./listen";
+import { VocabView, VIEW_TYPE_VOCAB } from "./vocab";
 
 export default class KaakatuPlugin extends Plugin {
   settings: KaakatuSettings;
@@ -48,6 +49,11 @@ export default class KaakatuPlugin extends Plugin {
       (leaf: WorkspaceLeaf) => new ReadView(leaf, this)
     );
 
+    this.registerView(
+      VIEW_TYPE_VOCAB,
+      (leaf: WorkspaceLeaf) => new VocabView(leaf, this)
+    );
+
     this.addRibbonIcon("sprout", "Kaakatu — Language Garden Studio", () => {
       this.activateView();
     });
@@ -58,6 +64,10 @@ export default class KaakatuPlugin extends Plugin {
 
     this.addRibbonIcon("headphones", "Audio playlist", () => {
       void this.openAudioPlaylist();
+    });
+
+    this.addRibbonIcon("languages", "Vocabulary", () => {
+      void this.activateVocabView();
     });
 
     this.addCommand({
@@ -112,6 +122,18 @@ export default class KaakatuPlugin extends Plugin {
       id: "audio-playlist",
       name: "Audio playlist",
       callback: () => void this.openAudioPlaylist(),
+    });
+
+    this.addCommand({
+      id: "open-vocabulary",
+      name: "Open vocabulary",
+      callback: () => void this.activateVocabView(),
+    });
+
+    this.addCommand({
+      id: "look-up-selection",
+      name: "Look up selection in vocabulary",
+      callback: () => void this.lookUpSelection(),
     });
 
     // Deep-link support: obsidian://kaakatu?v=VIDEO_ID&t=SECONDS opens the
@@ -512,6 +534,41 @@ export default class KaakatuPlugin extends Plugin {
     if (readView) {
       await readView.loadNote(view.file);
     }
+  }
+
+  async activateVocabView(query?: string): Promise<VocabView | null> {
+    const { workspace } = this.app;
+    let leaf: WorkspaceLeaf | null =
+      workspace.getLeavesOfType(VIEW_TYPE_VOCAB)[0] ?? null;
+    if (!leaf) {
+      leaf = workspace.getRightLeaf(false);
+    }
+    if (!leaf) return null;
+
+    await leaf.setViewState({ type: VIEW_TYPE_VOCAB, active: true });
+    workspace.revealLeaf(leaf);
+
+    const view = leaf.view instanceof VocabView ? leaf.view : null;
+    if (view && query) {
+      await view.search(query);
+    }
+    return view;
+  }
+
+  private async lookUpSelection() {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!view) {
+      new Notice("Kaakatu: open a note first.");
+      return;
+    }
+
+    const selection = this.getSelectionText(view).trim();
+    if (!selection) {
+      new Notice("Kaakatu: select a word first.");
+      return;
+    }
+
+    await this.activateVocabView(selection);
   }
 
   async activateReadView(): Promise<ReadView | null> {

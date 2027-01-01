@@ -24,6 +24,8 @@ item to the top "Done" section when it ships.
 - [x] Audio on question side (option — audio on the card's front)
 - [x] Audio playlists (review modal: reveal meaning, continuous/shadow play,
       click tracking for a future stats page)
+- [x] Vocabulary pane (Chinese) — CC-CEDICT lookup (hanzi/pinyin), Tatoeba
+      example sentences, 🔊 read + 🌱 harvest, PinyinPop hover, offline-cached dictionary
 
 ---
 
@@ -40,6 +42,10 @@ item to the top "Done" section when it ships.
 
 ## 🟡 High impact, medium effort
 
+- [ ] **Vocabulary pane — multilingual** — extend `src/vocab.ts` with offline
+      WordNet/OMW providers for the other 9 languages + provider-order settings.
+      (Chinese CC-CEDICT slice shipped — see Done. Node spike
+      `scripts/spike-cccedict.mjs` validated the CC-CEDICT approach.)
 - [ ] **Word-level known/unknown highlighting** (LingQ-style) — blue / yellow /
       plain word tracking across all content.
 - [ ] **Full-transcript list view** — dual-language columns + auto-scroll

@@ -159,6 +159,17 @@ npm run build     # type-check + production bundle
 npm run deploy    # build + copy into your dev vault
 ```
 
+## References & data sources
+
+- **Multilingual dictionary** *(planned — vocabulary pane)* — the offline
+  WordNet/OMW dictionaries, the WN-LMF parsing approach, and the
+  lookup/stemmer design are drawn from
+  [obsidian-multilingual-dictionary](https://github.com/mambucodev/obsidian-multilingual-dictionary)
+  by [mambucodev](https://github.com/mambucodev) (MIT).
+- **Chinese dictionary data** — [CC-CEDICT](https://cc-cedict.org/) (CC BY-SA 4.0),
+  via the same distribution MDBG uses.
+- **Pinyin generation** — [pinyin-pro](https://github.com/zh-lx/pinyin-pro) (MIT).
+
 ## Author
 
 Created by [Victor Hugo Germano](https://github.com/victorhg).

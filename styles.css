@@ -66,7 +66,7 @@
 
 .lg-notice p {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.85em;
 }
 
 .lg-notice-info {
@@ -80,7 +80,7 @@
 .lg-transcript {
   flex: 1;
   overflow-y: auto;
-  font-size: 14px;
+  font-size: 0.9em;
 }
 
 .lg-empty {
@@ -112,7 +112,7 @@
 }
 
 .lg-np-label {
-  font-size: 11px;
+  font-size: 0.75em;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
@@ -173,7 +173,7 @@
 /* Story modal: provider/model info line */
 .kaakatu-story-aiinfo {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 0.85em;
   margin: 0 0 14px;
 }
 
@@ -200,7 +200,7 @@
 .kaakatu-read-subtext {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.8em;
 }
 
 .kaakatu-read-list {
@@ -222,7 +222,7 @@
 
 .kaakatu-read-count {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.8em;
 }
 
 .kaakatu-read-row {
@@ -260,7 +260,7 @@
 
 .kaakatu-listen-counter {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 0.8em;
   margin-bottom: 8px;
 }
 
@@ -273,7 +273,7 @@
 
 .kaakatu-listen-back {
   color: var(--text-muted);
-  font-size: 15px;
+  font-size: 0.95em;
   margin-bottom: 14px;
   padding: 10px 12px;
   background: var(--background-secondary);
@@ -289,7 +289,7 @@
 }
 
 .lg-np-text {
-  font-size: 22px;
+  font-size: 1.4em;
   line-height: 1.45;
   margin-bottom: 10px;
   color: var(--text-normal);
@@ -303,13 +303,154 @@
 }
 
 .lg-np-translation {
-  font-size: 15px;
+  font-size: 0.95em;
   color: var(--text-muted);
   margin-bottom: 10px;
 }
 
 .lg-np-time {
   font-family: var(--font-monospace);
-  font-size: 12px;
+  font-size: 0.8em;
   color: var(--text-faint);
+}
+
+/* Vocabulary pane */
+.kaakatu-vocab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.kaakatu-vocab-form {
+  display: flex;
+  gap: 8px;
+}
+
+.kaakatu-vocab-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.kaakatu-vocab-search {
+  flex: none;
+}
+
+.kaakatu-vocab-status {
+  font-size: 0.9em;
+  color: var(--text-muted);
+}
+
+.kaakatu-vocab-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kaakatu-vocab-row {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--background-secondary);
+}
+
+.kaakatu-vocab-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kaakatu-vocab-word {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.kaakatu-vocab-headword {
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.kaakatu-vocab-headword p {
+  margin: 0;
+}
+
+.kaakatu-vocab-trad {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+.kaakatu-vocab-trad p {
+  margin: 0;
+}
+
+.kaakatu-vocab-pinyin {
+  color: var(--text-muted);
+  font-size: 1em;
+}
+
+.kaakatu-vocab-defs {
+  margin-top: 4px;
+  font-size: 1.3em;
+  line-height: 1.5;
+  color: var(--text-normal);
+}
+
+.kaakatu-vocab-actions {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.kaakatu-vocab-examples-toggle {
+  margin-top: 8px;
+  padding: 2px 10px;
+  font-size: 0.9em;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.kaakatu-vocab-examples-toggle:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.kaakatu-vocab-examples {
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--background-modifier-border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.kaakatu-vocab-example-text {
+  font-size: 1.3em;
+  color: var(--text-normal);
+  line-height: 1.5;
+}
+
+.kaakatu-vocab-example-text p {
+  margin: 0;
+}
+
+.kaakatu-vocab-example-trans {
+  font-size: 0.9em;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.kaakatu-vocab-examples-note {
+  font-size: 0.9em;
+  color: var(--text-muted);
+  margin: 0;
 }
