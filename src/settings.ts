@@ -111,6 +111,12 @@ export const PROVIDERS: Record<string, string> = {
   local: "Local (Ollama / LM Studio)",
 };
 
+export const TTS_PROVIDERS: Record<string, string> = {
+  google: "Google Translate (free)",
+  browser: "Browser speech (low quality)",
+  "openai-compatible": "OpenAI-compatible server (AI)",
+};
+
 export class KaakatuSettingTab extends PluginSettingTab {
   plugin: KaakatuPlugin;
 
@@ -122,61 +128,82 @@ export class KaakatuSettingTab extends PluginSettingTab {
   getSettingDefinitions(): SettingDefinitionItem[] {
     return [
       {
-        name: "Main language",
-        desc: "Your base language. Target-language phrases are translated into this language for the inline display and the flashcard answers.",
-        control: { type: "dropdown", key: "mainLanguage", options: LANGUAGES },
-      },
-      {
-        name: "Deck tag",
-        desc: "Tag that marks a note for the Spaced Repetition plugin (default #flashcards).",
-        control: { type: "text", key: "deckTag", placeholder: "#flashcards" },
-      },
-      {
-        name: "Seed tags",
-        desc: "Extra hashtags applied to each seed note, comma-separated (e.g. chinese, listening).",
-        control: {
-          type: "text",
-          key: "seedTags",
-          placeholder: "chinese, listening",
-        },
-      },
-      {
-        name: "Notes folder",
-        desc: "Folder where Kaakatu video notes are stored (created if missing).",
-        control: { type: "folder", key: "notesFolder", includeRoot: false },
-      },
-      {
-        name: "Card format",
-        desc: "How a harvested phrase is written as a flashcard.",
-        control: {
-          type: "dropdown",
-          key: "cardFormat",
-          options: {
-            "multi-line": "Multi-line (phrase / ? / answer)",
-            "single-line": "Single-line (phrase::answer)",
+        type: "page",
+        name: "General",
+        desc: "Language, notes, and flashcard formatting.",
+        displayValue: () =>
+          LANGUAGES[this.plugin.settings.mainLanguage] ??
+          this.plugin.settings.mainLanguage,
+        items: [
+          {
+            name: "Main language",
+            desc: "Your base language. Target-language phrases are translated into this language for the inline display and the flashcard answers.",
+            control: { type: "dropdown", key: "mainLanguage", options: LANGUAGES },
           },
-        },
-      },
-      {
-        name: "Include source link",
-        desc: "Append a timestamped link back to the source video on the card's back.",
-        control: { type: "toggle", key: "includeSourceLink" },
-      },
-      {
-        name: "Include translation",
-        desc: "Include the main-language translation on the card's answer.",
-        control: { type: "toggle", key: "includeTranslation" },
-      },
-      {
-        name: "Include pronunciation",
-        desc: "Generate and include the romanized pronunciation on the card's answer (pinyin / romaji / romanization).",
-        control: { type: "toggle", key: "includePronunciation" },
+          {
+            name: "Deck tag",
+            desc: "Tag that marks a note for the Spaced Repetition plugin (default #flashcards).",
+            control: { type: "text", key: "deckTag", placeholder: "#flashcards" },
+          },
+          {
+            name: "Seed tags",
+            desc: "Extra hashtags applied to each seed note, comma-separated (e.g. chinese, listening).",
+            control: {
+              type: "text",
+              key: "seedTags",
+              placeholder: "chinese, listening",
+            },
+          },
+          {
+            name: "Notes folder",
+            desc: "Folder where Kaakatu video notes are stored (created if missing).",
+            control: { type: "folder", key: "notesFolder", includeRoot: false },
+          },
+          {
+            name: "Card format",
+            desc: "How a harvested phrase is written as a flashcard.",
+            control: {
+              type: "dropdown",
+              key: "cardFormat",
+              options: {
+                "multi-line": "Multi-line (phrase / ? / answer)",
+                "single-line": "Single-line (phrase::answer)",
+              },
+            },
+          },
+          {
+            name: "Include source link",
+            desc: "Append a timestamped link back to the source video on the card's back.",
+            control: { type: "toggle", key: "includeSourceLink" },
+          },
+          {
+            name: "Include translation",
+            desc: "Include the main-language translation on the card's answer.",
+            control: { type: "toggle", key: "includeTranslation" },
+          },
+          {
+            name: "Include pronunciation",
+            desc: "Generate and include the romanized pronunciation on the card's answer (pinyin / romaji / romanization).",
+            control: { type: "toggle", key: "includePronunciation" },
+          },
+        ],
       },
 
-      // ── AI ────────────────────────────────────────────────────────
       {
-        type: "group",
-        heading: "AI",
+        type: "page",
+        name: "AI",
+        desc: "Translation, grammar, and story generation.",
+        displayValue: () =>
+          PROVIDERS[this.plugin.settings.aiProvider] ??
+          this.plugin.settings.aiProvider,
+        status: () =>
+          (this.plugin.settings.aiTranslate ||
+            this.plugin.settings.aiGrammar ||
+            this.plugin.settings.aiStory) &&
+          !this.plugin.getApiKey() &&
+          this.plugin.settings.aiProvider !== "local"
+            ? "warning"
+            : null,
         items: [
           {
             name: "Provider",
@@ -229,119 +256,130 @@ export class KaakatuSettingTab extends PluginSettingTab {
       },
 
       {
-        type: "group",
-        heading: "Audio playlist",
+        type: "page",
+        name: "Audio & TTS",
+        desc: "Text-to-speech and the audio playlist.",
+        displayValue: () =>
+          TTS_PROVIDERS[this.plugin.settings.ttsProvider] ??
+          this.plugin.settings.ttsProvider,
         items: [
           {
-            name: "Modal width",
-            desc: "Width of the audio playlist window, as a % of the screen.",
-            control: {
-              type: "slider",
-              key: "listenModalWidth",
-              min: 30,
-              max: 100,
-              step: 5,
-            },
+            type: "group",
+            heading: "Text-to-speech",
+            items: [
+              {
+                name: "Provider",
+                desc: "Google is the free default (real audio). OpenAI-compatible works with a local server (Kokoro) or OpenAI TTS.",
+                control: {
+                  type: "dropdown",
+                  key: "ttsProvider",
+                  options: TTS_PROVIDERS,
+                },
+              },
+              {
+                name: "Voice",
+                desc: "Optional voice name (browser voice, or server voice id).",
+                control: { type: "text", key: "ttsVoice", placeholder: "auto" },
+              },
+              {
+                name: "Base URL",
+                desc: "Server base URL (OpenAI-compatible provider only).",
+                control: {
+                  type: "text",
+                  key: "ttsBaseUrl",
+                  placeholder: "http://localhost:8880/v1",
+                },
+              },
+              {
+                name: "API key",
+                desc: "Server API key, if required.",
+                control: { type: "text", key: "ttsApiKey", placeholder: "" },
+              },
+              {
+                name: "Model",
+                desc: "Model name (e.g. kokoro, tts-1).",
+                control: { type: "text", key: "ttsModel", placeholder: "kokoro" },
+              },
+              {
+                name: "Attach audio to cards",
+                desc: "Save the generated audio into the vault and embed it on harvested flashcards (opt-in; uses vault space).",
+                control: { type: "toggle", key: "attachAudioToCards" },
+              },
+              {
+                name: "Max audio cache",
+                desc: "Maximum total size of stored audio (MB). Oldest files are removed first when exceeded.",
+                control: {
+                  type: "slider",
+                  key: "audioMaxCacheMb",
+                  min: 10,
+                  max: 500,
+                  step: 10,
+                },
+              },
+              {
+                name: "Audio on question side",
+                desc: "Put the audio embed on the card's front (audio-first recall) instead of the answer.",
+                control: { type: "toggle", key: "audioOnQuestion" },
+              },
+              {
+                name: "Test TTS",
+                desc: "Play a short sample with the current provider.",
+                action: () => void this.testTTS(),
+              },
+            ],
           },
           {
-            name: "Modal height",
-            desc: "Height of the audio playlist window, as a % of the screen.",
-            control: {
-              type: "slider",
-              key: "listenModalHeight",
-              min: 30,
-              max: 100,
-              step: 5,
-            },
-          },
-          {
-            name: "Font size",
-            desc: "Size of the phrase text inside the window (px).",
-            control: {
-              type: "slider",
-              key: "listenFontSize",
-              min: 14,
-              max: 40,
-              step: 1,
-            },
+            type: "group",
+            heading: "Playlist window",
+            items: [
+              {
+                name: "Modal width",
+                desc: "Width of the audio playlist window, as a % of the screen.",
+                control: {
+                  type: "slider",
+                  key: "listenModalWidth",
+                  min: 30,
+                  max: 100,
+                  step: 5,
+                },
+              },
+              {
+                name: "Modal height",
+                desc: "Height of the audio playlist window, as a % of the screen.",
+                control: {
+                  type: "slider",
+                  key: "listenModalHeight",
+                  min: 30,
+                  max: 100,
+                  step: 5,
+                },
+              },
+              {
+                name: "Font size",
+                desc: "Size of the phrase text inside the window (px).",
+                control: {
+                  type: "slider",
+                  key: "listenFontSize",
+                  min: 14,
+                  max: 40,
+                  step: 1,
+                },
+              },
+            ],
           },
         ],
       },
 
       {
         type: "page",
-        name: "TTS",
-        desc: "Text-to-speech for audio playback and shadowing.",
-        items: [
-          {
-            name: "Provider",
-            desc: "Google is the free default (real audio). OpenAI-compatible works with a local server (Kokoro) or OpenAI TTS.",
-            control: {
-              type: "dropdown",
-              key: "ttsProvider",
-              options: {
-                google: "Google Translate (free)",
-                browser: "Browser speech (low quality)",
-                "openai-compatible": "OpenAI-compatible server (AI)",
-              },
-            },
-          },
-          {
-            name: "Voice",
-            desc: "Optional voice name (browser voice, or server voice id).",
-            control: { type: "text", key: "ttsVoice", placeholder: "auto" },
-          },
-          {
-            name: "Base URL",
-            desc: "Server base URL (OpenAI-compatible provider only).",
-            control: {
-              type: "text",
-              key: "ttsBaseUrl",
-              placeholder: "http://localhost:8880/v1",
-            },
-          },
-          {
-            name: "API key",
-            desc: "Server API key, if required.",
-            control: { type: "text", key: "ttsApiKey", placeholder: "" },
-          },
-          {
-            name: "Model",
-            desc: "Model name (e.g. kokoro, tts-1).",
-            control: { type: "text", key: "ttsModel", placeholder: "kokoro" },
-          },
-          {
-            name: "Attach audio to cards",
-            desc: "Save the generated audio into the vault and embed it on harvested flashcards (opt-in; uses vault space).",
-            control: { type: "toggle", key: "attachAudioToCards" },
-          },
-          {
-            name: "Max audio cache",
-            desc: "Maximum total size of stored audio (MB). Oldest files are removed first when exceeded.",
-            control: {
-              type: "slider",
-              key: "audioMaxCacheMb",
-              min: 10,
-              max: 500,
-              step: 10,
-            },
-          },
-          {
-            name: "Audio on question side",
-            desc: "Put the audio embed on the card's front (audio-first recall) instead of the answer.",
-            control: { type: "toggle", key: "audioOnQuestion" },
-          },
-          {
-            name: "Test TTS",
-            desc: "Play a short sample with the current provider.",
-            action: () => void this.testTTS(),
-          },
-        ],
-      },
-
-      {
-        type: "group",
-        heading: "Vocabulary",
+        name: "Vocabulary",
+        desc: "Dictionary sources per language.",
+        displayValue: () => {
+          const count = VOCAB_LANGUAGES.filter(
+            (l) => this.enabledSources(l.id).length > 0
+          ).length;
+          return `${count} language${count === 1 ? "" : "s"}`;
+        },
         items: VOCAB_LANGUAGES.map((lang) => ({
           name: lang.label,
           desc: "Dictionary sources (tried in order, offline first).",
@@ -366,6 +404,7 @@ export class KaakatuSettingTab extends PluginSettingTab {
       {
         type: "page",
         name: "About",
+        desc: "Project information and credits.",
         page: () => new AboutPage(this.plugin),
       },
     ];

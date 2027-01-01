@@ -40,8 +40,9 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   → `obsidian://kaakatu?v=ID&t=SECONDS` opens the view and seeks (via
   `loadVideoById` + `pendingSeek` consumed in `onReady`).
 - **Settings** (`src/settings.ts`): declarative `getSettingDefinitions()` (1.13+)
-  — main language, deck tag, seed tags, notes folder, card format, source
-  link, plus an About page (`SettingDefinitionPage` → `SettingPage`).
+  — root is five navigable `SettingDefinitionPage`s (General, AI, Audio & TTS,
+  Vocabulary, About) instead of a flat list; each row surfaces a `displayValue`
+  and AI shows a `status: "warning"` when enabled but unconfigured.
 - **Translation** (`src/translate.ts`): Google free endpoint
   (`translate.googleapis.com`, `sl=auto` → main language). Target language is
   detected from the caption track and written as `targetLanguage` frontmatter.

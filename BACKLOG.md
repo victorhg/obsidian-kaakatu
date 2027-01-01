@@ -29,6 +29,8 @@ item to the top "Done" section when it ships.
 - [x] Vocabulary pane — multilingual WordNet (ja/es/fr/pt/it/de; PWN 3.0 English backfill)
 - [x] Vocabulary pane — AI provider (ko/hi/sw via configured AI)
 - [x] Vocabulary pane — per-language source choice (chain model + settings)
+- [x] Settings glow-up — closed navigable sections (General / AI / Audio & TTS /
+      Vocabulary / About) with current-value summaries + AI warning indicator
 
 ---
 
