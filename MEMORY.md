@@ -76,16 +76,21 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   `.obsidian/plugins/kaakatu/cache/cc-cedict.txt.gz`, indexed in-memory with
   hanzi + numbered-pinyin + toneless-pinyin keys. Pinyin normalization via
   `pinyin-pro` (`convert` symbol↔num, `ü`→`v`). Example sentences from Tatoeba
-  (`api_v0/search?from=cmn&to=eng`, CC BY 2.0 FR), cached per word. Headword /
+  (`api_v0/search?from=<iso3>&to=eng`, CC BY 2.0 FR), cached per lang:word. Headword /
   traditional / examples render through `MarkdownRenderer` so **PinyinPop**
   hover attaches. 🔊 = `TTS.speak`; 🌱 = `buildCardMarkdown` → `Vocabulary.md`.
-- **WordNet provider** (`src/wordnet.ts`): `ja es fr pt it` via Open Multilingual
+- **WordNet provider** (`src/wordnet.ts`): `ja es fr pt it de` via Open Multilingual
   WordNet (OMW) WN-LMF `.tar.xz` (xz+tar → `fast-xml-parser`). Non-English OMW
   wordnets lack glosses, so senses are **backfilled by PWN offset** from
   `omw-en-1.4.tar.xz` (Princeton WordNet 3.0 — NOT Open English WordNet 2025,
   which renumbered offsets). English defs regex-extracted (low memory), shared
-  across providers. Snowball stemmers for `es/fr/pt/it`; none for `ja`. Cache at
+  across providers. OdeNet (de) uses sequential IDs + English `dc:description` / German `Definition` (parser prefers English). Snowball stemmers for `es/fr/pt/it/de`; none for `ja`. Cache at
   `wordnet-<lang>-v2.json`. `ja`/`it` ship native-language glosses.
+- **AI dictionary provider** (`src/ai-dict.ts`): on-demand English definitions
+  via the configured AI (`chatCompletion`), JSON-parsed with a plain-text fallback,
+  cached per `lang:word` (memory). `ko hi sw` (no offline wordnet). Wired via
+  `setAiResolver()` (set in `VocabView.onOpen`); one-time notice when AI isn't
+  configured. `DictionaryProvider.lookup` is async.
 - **Tooling:** esbuild (CJS), TypeScript via `tsc -noEmit -skipLibCheck`.
   `main.js` is git-ignored build output.
 
@@ -131,8 +136,11 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   entry with pinyin + definitions, 🔊 read aloud, 🌱 harvest → `Vocabulary.md`,
   Tatoeba example sentences, PinyinPop hover, offline-cached dictionary)
 - ✅ Vocabulary pane — multilingual WordNet (`src/wordnet.ts` + provider registry:
-  ja/fr/pt/it + es; English backfill from PWN 3.0, Snowball stemming, per-language
-  cache). Remaining: German (OdeNet), Wiktionary + AI providers, source settings.
+  zh/ja/es/fr/pt/it/de; English backfill from PWN 3.0, Snowball stemming, per-language
+  cache).
+- ✅ Vocabulary pane — AI provider (`src/ai-dict.ts`): on-demand English
+  definitions for ko/hi/sw via the configured AI, cached per word. Remaining:
+  Wiktionary provider + per-language source settings.
 - ⬜ later: word-tracking, audio/TTS, exports (see `planning/future-features.html`)
 
 ## Gotchas

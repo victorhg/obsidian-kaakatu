@@ -26,7 +26,8 @@ item to the top "Done" section when it ships.
       click tracking for a future stats page)
 - [x] Vocabulary pane (Chinese) — CC-CEDICT lookup (hanzi/pinyin), Tatoeba
       example sentences, 🔊 read + 🌱 harvest, PinyinPop hover, offline-cached dictionary
-- [x] Vocabulary pane — multilingual WordNet (ja/fr/pt/it + es; PWN 3.0 English backfill)
+- [x] Vocabulary pane — multilingual WordNet (ja/es/fr/pt/it/de; PWN 3.0 English backfill)
+- [x] Vocabulary pane — AI provider (ko/hi/sw via configured AI)
 
 ---
 
@@ -43,9 +44,9 @@ item to the top "Done" section when it ships.
 
 ## 🟡 High impact, medium effort
 
-- [ ] **Vocabulary pane — multilingual (remaining)** — German (OdeNet),
-      Wiktionary + AI providers, and the per-language source-choice settings.
-      (WordNet languages ja/es/fr/pt/it shipped — see Done. Plan:
+- [ ] **Vocabulary pane — multilingual (remaining)** — Wiktionary provider and
+      the per-language source-choice settings (WordNet → Wiktionary → AI chain).
+      (WordNet zh/ja/es/fr/pt/it/de + AI ko/hi/sw shipped — see Done. Plan:
       `planning/multilingual-dictionary-languages.md`.)
 - [ ] **Word-level known/unknown highlighting** (LingQ-style) — blue / yellow /
       plain word tracking across all content.
