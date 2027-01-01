@@ -187,6 +187,22 @@
   overflow-y: auto;
 }
 
+.kaakatu-read-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kaakatu-read-heading h4 {
+  margin: 0;
+}
+
+.kaakatu-read-subtext {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 .kaakatu-read-list {
   display: flex;
   flex-direction: column;

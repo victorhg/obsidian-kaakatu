@@ -98,8 +98,14 @@ export default class KaakatuPlugin extends Plugin {
 
     this.addCommand({
       id: "read-this-note",
-      name: "Read this note",
+      name: "Sentence Mining",
       callback: () => void this.openReadView(),
+    });
+
+    this.addCommand({
+      id: "read-it-to-me",
+      name: "Read it to me",
+      callback: () => void this.readSelection(),
     });
 
     this.addCommand({
@@ -204,7 +210,7 @@ export default class KaakatuPlugin extends Plugin {
       return;
     }
 
-    const selection = view.editor.getSelection().trim();
+    const selection = this.getSelectionText(view).trim();
     if (!selection) {
       new Notice("Kaakatu: select a phrase first.");
       return;
@@ -301,6 +307,46 @@ export default class KaakatuPlugin extends Plugin {
     }
   }
 
+  /**
+   * Get the current text selection from a Markdown view, working in both
+   * source/live-preview (editor selection) and reading view (DOM selection).
+   */
+  private getSelectionText(view: MarkdownView): string {
+    const editorSel = view.editor?.getSelection() ?? "";
+    if (editorSel.trim()) return editorSel;
+
+    // Reading view: the editor selection isn't synced with the highlighted text.
+    const domSel = window.getSelection();
+    if (domSel && domSel.rangeCount > 0) {
+      const text = domSel.toString();
+      if (text.trim()) return text;
+    }
+
+    return "";
+  }
+
+  /** Read the selected text aloud with the configured TTS provider. */
+  private async readSelection() {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (!view) {
+      new Notice("Kaakatu: open a note first.");
+      return;
+    }
+
+    const selection = this.getSelectionText(view).trim();
+    if (!selection) {
+      new Notice("Kaakatu: select some text first.");
+      return;
+    }
+
+    const reading = new Notice("Kaakatu: reading…", 0);
+    try {
+      await TTS.speak(this.app, selection, this.settings);
+    } finally {
+      reading.hide();
+    }
+  }
+
   private async harvestSelection() {
     const view = this.app.workspace.getActiveViewOfType(MarkdownView);
     if (!view) {
@@ -308,7 +354,7 @@ export default class KaakatuPlugin extends Plugin {
       return;
     }
 
-    const selection = view.editor.getSelection().trim();
+    const selection = this.getSelectionText(view).trim();
     if (!selection) {
       new Notice("Kaakatu: select a phrase first.");
       return;
@@ -358,7 +404,7 @@ export default class KaakatuPlugin extends Plugin {
       return;
     }
 
-    const selection = view.editor.getSelection().trim();
+    const selection = this.getSelectionText(view).trim();
     if (!selection) {
       new Notice("Kaakatu: select a sentence first.");
       return;

@@ -60,7 +60,7 @@ export class ReadView extends ItemView {
   }
 
   getDisplayText(): string {
-    return "Kaakatu — Read";
+    return "Sentence Mining";
   }
 
   getIcon(): string {
@@ -73,7 +73,12 @@ export class ReadView extends ItemView {
     container.addClass("kaakatu-read");
 
     const header = container.createDiv({ cls: "lg-header" });
-    header.createEl("h4", { text: "Read" });
+    const heading = header.createDiv({ cls: "kaakatu-read-heading" });
+    heading.createEl("h4", { text: "Sentence Mining" });
+    heading.createEl("p", {
+      text: "Harvest seeds for flashcards",
+      cls: "kaakatu-read-subtext",
+    });
 
     this.listEl = container.createDiv({ cls: "kaakatu-read-list" });
     this.renderEmpty();
@@ -90,7 +95,7 @@ export class ReadView extends ItemView {
   private renderEmpty() {
     this.listEl.empty();
     this.listEl.createEl("p", {
-      text: "Open a note, then run “Read this note”.",
+      text: "Open a note, then run “Sentence Mining”.",
       cls: "lg-empty",
     });
   }

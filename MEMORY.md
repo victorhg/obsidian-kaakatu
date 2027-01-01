@@ -64,6 +64,11 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   (auto-generated `asr` track, else title script) + Simplified preference +
   Hanzi validation (skip pinyin), plus a per-video language picker in the view.
 - **Desktop-only** (`isDesktopOnly: true`) for v1.
+- **Selection handling** (`src/main.ts`): `getSelectionText()` reads the current
+  selection from source/live-preview via `editor.getSelection()` and falls back
+  to `window.getSelection()` for reading view (where the editor selection is
+  empty). All four selection commands (Read it to me, Harvest, Explain grammar,
+  AI cloze) use it.
 - **Tooling:** esbuild (CJS), TypeScript via `tsc -noEmit -skipLibCheck`.
   `main.js` is git-ignored build output.
 
@@ -98,8 +103,13 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   click tracking into `listenStats`)
 - ✅ Transcript language: native detection (asr + title script) + language picker
   (fixes wrong-track loads like pinyin / Arabic-translation)
-- ✅ Read this note (`src/read.ts` — experimental side-panel reading view: extract
-  sentences, PinyinPop hover, per-sentence 🌱 harvest. Under evaluation.)
+- ✅ Sentence Mining (`src/read.ts` — side-panel view: extract sentences,
+  PinyinPop hover, per-sentence 🌱 harvest; formerly “Read this note”, renamed so
+  it doesn't collide with the TTS command).
+- ✅ Read it to me (`src/main.ts` — `readSelection()`: read the selected text
+  aloud via the configured TTS provider, with a persistent “reading…” notice
+  that hides on finish). Uses `getSelectionText()` which falls back to
+  `window.getSelection()` so it also works in reading view.
 - ⬜ later: word-tracking, audio/TTS, exports (see `planning/future-features.html`)
 
 ## Gotchas
