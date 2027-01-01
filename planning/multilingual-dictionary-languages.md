@@ -1,5 +1,9 @@
 # Multilingual Dictionary — Language Plan
 
+> **Status:** shipped — 7 offline languages (CC-CEDICT + WordNet/OdeNet) + 3 AI
+> languages (ko/hi/sw), with per-language source choice. Wiktionary was evaluated
+> and dropped (Kaikki JSONL ~200 MB/language + deprecated; REST API scraper-ish).
+
 Reference: the Kaakatu website (`../lang-garden/`, `utils/languages.ts` + `constants/language-accents.ts`) — **10 target languages**.
 
 ## Reference languages

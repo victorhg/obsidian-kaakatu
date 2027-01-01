@@ -91,6 +91,11 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   cached per `lang:word` (memory). `ko hi sw` (no offline wordnet). Wired via
   `setAiResolver()` (set in `VocabView.onOpen`); one-time notice when AI isn't
   configured. `DictionaryProvider.lookup` is async.
+- **Dictionary sources & chain** (`src/vocab-config.ts` + `sources` registry): 10
+  languages, each a configurable ordered source list (offline-first, then AI).
+  `vocabSources` setting with per-language checkboxes; `lookupChain()` tries each
+  enabled source in order. Wiktionary was evaluated and dropped (Kaikki JSONL
+  ~200 MB/language + deprecated; REST API scraper-ish) — ko/hi/sw stay AI-only.
 - **Tooling:** esbuild (CJS), TypeScript via `tsc -noEmit -skipLibCheck`.
   `main.js` is git-ignored build output.
 
@@ -139,8 +144,9 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   zh/ja/es/fr/pt/it/de; English backfill from PWN 3.0, Snowball stemming, per-language
   cache).
 - ✅ Vocabulary pane — AI provider (`src/ai-dict.ts`): on-demand English
-  definitions for ko/hi/sw via the configured AI, cached per word. Remaining:
-  Wiktionary provider + per-language source settings.
+  definitions for ko/hi/sw via the configured AI, cached per word.
+- ✅ Vocabulary pane — per-language source choice (chain + `vocabSources` settings).
+  Wiktionary dropped — ko/hi/sw stay AI-only.
 - ⬜ later: word-tracking, audio/TTS, exports (see `planning/future-features.html`)
 
 ## Gotchas

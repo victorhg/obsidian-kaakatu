@@ -28,6 +28,7 @@ item to the top "Done" section when it ships.
       example sentences, 🔊 read + 🌱 harvest, PinyinPop hover, offline-cached dictionary
 - [x] Vocabulary pane — multilingual WordNet (ja/es/fr/pt/it/de; PWN 3.0 English backfill)
 - [x] Vocabulary pane — AI provider (ko/hi/sw via configured AI)
+- [x] Vocabulary pane — per-language source choice (chain model + settings)
 
 ---
 
@@ -44,10 +45,8 @@ item to the top "Done" section when it ships.
 
 ## 🟡 High impact, medium effort
 
-- [ ] **Vocabulary pane — multilingual (remaining)** — Wiktionary provider and
-      the per-language source-choice settings (WordNet → Wiktionary → AI chain).
-      (WordNet zh/ja/es/fr/pt/it/de + AI ko/hi/sw shipped — see Done. Plan:
-      `planning/multilingual-dictionary-languages.md`.)
+> **Deferred:** Wiktionary provider — dropped (Kaikki JSONL ~200 MB/language and
+> deprecated; the REST API is scraper-ish). ko/hi/sw stay AI-powered.
 - [ ] **Word-level known/unknown highlighting** (LingQ-style) — blue / yellow /
       plain word tracking across all content.
 - [ ] **Full-transcript list view** — dual-language columns + auto-scroll
