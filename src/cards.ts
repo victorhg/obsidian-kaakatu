@@ -17,6 +17,14 @@ export interface Seed {
   pronunciation?: string;
 }
 
+/** Minimal identity of a video note (no phrase/offset needed). */
+export interface VideoNoteMeta {
+  videoId: string;
+  videoTitle: string;
+  channel?: string;
+  targetLanguage?: string;
+}
+
 export interface CardOptions {
   deckTag: string;
   seedTags: string;
@@ -130,8 +138,8 @@ export function sanitizeFilename(title: string, videoId: string): string {
   return cleaned || videoId;
 }
 
-export function notePathFor(folder: string, seed: Seed): string {
-  const name = sanitizeFilename(seed.videoTitle, seed.videoId);
+export function notePathFor(folder: string, meta: VideoNoteMeta): string {
+  const name = sanitizeFilename(meta.videoTitle, meta.videoId);
   return folder ? `${folder}/${name}.md` : `${name}.md`;
 }
 
@@ -140,7 +148,7 @@ function escapeYaml(s: string): string {
 }
 
 /** Frontmatter carrying the video provenance + deck/seed tags. */
-function buildFrontmatter(seed: Seed, opts: CardOptions): string {
+function buildFrontmatter(meta: VideoNoteMeta, opts: CardOptions): string {
   const tags: string[] = [];
   const push = (t: string) => {
     const clean = t.trim().replace(/^#+/, "");
@@ -152,15 +160,15 @@ function buildFrontmatter(seed: Seed, opts: CardOptions): string {
   const lines = ["---", "tags:"];
   for (const t of tags) lines.push(`  - ${t}`);
   lines.push(
-    `videoId: "${seed.videoId}"`,
-    `title: "${escapeYaml(seed.videoTitle)}"`
+    `videoId: "${meta.videoId}"`,
+    `title: "${escapeYaml(meta.videoTitle)}"`
   );
-  if (seed.targetLanguage) {
-    lines.push(`targetLanguage: "${escapeYaml(seed.targetLanguage)}"`);
+  if (meta.targetLanguage) {
+    lines.push(`targetLanguage: "${escapeYaml(meta.targetLanguage)}"`);
   }
-  lines.push(`url: "https://youtu.be/${seed.videoId}"`);
-  if (seed.channel) {
-    lines.push(`channel: "${escapeYaml(seed.channel)}"`);
+  lines.push(`url: "https://youtu.be/${meta.videoId}"`);
+  if (meta.channel) {
+    lines.push(`channel: "${escapeYaml(meta.channel)}"`);
   }
   lines.push("---");
   return lines.join("\n");
@@ -170,6 +178,19 @@ async function ensureFolder(vault: Vault, folder: string): Promise<void> {
   if (!folder) return;
   if (vault.getAbstractFileByPath(folder)) return;
   await vault.createFolder(folder);
+}
+
+const TRANSCRIPT_HEADING = "## Transcript";
+
+/** Split note text into the part before its transcript section and the rest. */
+function splitAtTranscript(content: string): { head: string; tail: string } {
+  const lines = content.split("\n");
+  const idx = lines.findIndex((l) => l.trim().startsWith(TRANSCRIPT_HEADING));
+  if (idx === -1) return { head: content, tail: "" };
+  return {
+    head: lines.slice(0, idx).join("\n"),
+    tail: lines.slice(idx).join("\n"),
+  };
 }
 
 async function writeSeedNote(
@@ -184,8 +205,12 @@ async function writeSeedNote(
   const existing = vault.getAbstractFileByPath(path);
   if (existing instanceof TFile) {
     await vault.process(existing, (content) => {
-      const trimmed = content.replace(/\s+$/, "");
-      return `${trimmed}\n\n${card}\n`;
+      // Insert the card before any transcript section so it stays last.
+      const { head, tail } = splitAtTranscript(content);
+      const trimmed = head.replace(/\s+$/, "");
+      return tail
+        ? `${trimmed}\n\n${card}\n\n${tail}`
+        : `${trimmed}\n\n${card}\n`;
     });
     return path;
   }
@@ -235,4 +260,42 @@ export async function appendClozeSeed(
   clozeText: string
 ): Promise<string> {
   return writeSeedNote(vault, folder, seed, opts, clozeText.trim());
+}
+
+/**
+ * Save the full transcript into the video's note under its own "## Transcript"
+ * section (creating the note if it doesn't exist yet). Replaces any existing
+ * transcript section. Returns the note path.
+ */
+export async function appendTranscript(
+  vault: Vault,
+  folder: string,
+  meta: VideoNoteMeta,
+  opts: CardOptions,
+  transcript: string
+): Promise<string> {
+  const path = notePathFor(folder, meta);
+  const section = `## Transcript\n\n${transcript}\n`;
+
+  const existing = vault.getAbstractFileByPath(path);
+  if (existing instanceof TFile) {
+    await vault.process(existing, (content) => {
+      const { head } = splitAtTranscript(content);
+      return `${head.replace(/\s+$/, "")}\n\n${section}`;
+    });
+    return path;
+  }
+
+  await ensureFolder(vault, folder);
+  const body = [
+    buildFrontmatter(meta, opts),
+    "",
+    `# ${meta.videoTitle}`,
+    "",
+    "## Flashcards",
+    "",
+    section,
+  ].join("\n");
+  await vault.create(path, body);
+  return path;
 }

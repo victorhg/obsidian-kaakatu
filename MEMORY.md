@@ -36,6 +36,8 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   `<notesFolder>/<Video Title>.md`. Frontmatter carries `tags` (deck tag),
   `videoId`, `title`, `url`, `channel`; cards live under `## Flashcards`.
   Card = phrase + `?`/`::` + `obsidian://kaakatu?v=ID&t=SECONDS` source link.
+  A `## Transcript` section (timestamped lines) can be saved via the Studio's
+  "Save transcript" button and is always kept as the last section.
 - **Deep link** (`src/main.ts`): `registerObsidianProtocolHandler("kaakatu", …)`
   → `obsidian://kaakatu?v=ID&t=SECONDS` opens the view and seeks (via
   `loadVideoById` + `pendingSeek` consumed in `onReady`).
@@ -158,6 +160,7 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   translation for comprehension checks.
 - ✅ Per-video harvest toggles (Studio toolbar) — AI cloze (`aiMakeCloze`) and
   bidirectional cards (`:::` / `??`), persisted per video in `videoOptions`.
+- ✅ Save transcript to note (Studio button → own `## Transcript` section, kept last).
 - ⬜ later: word-tracking, audio/TTS, exports (see `planning/future-features.html`)
 
 ## Gotchas

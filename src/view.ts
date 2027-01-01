@@ -1,6 +1,6 @@
 import { ItemView, WorkspaceLeaf, setIcon, MarkdownRenderer, Notice } from "obsidian";
 import { fetchTranscript, TranscriptSegment, fetchVideoMeta, LanguageTrack } from "./transcript";
-import { appendSeed, appendClozeSeed, Seed, CardOptions } from "./cards";
+import { appendSeed, appendClozeSeed, appendTranscript, Seed, CardOptions, VideoNoteMeta } from "./cards";
 import { aiMakeCloze } from "./ai";
 import { TTS } from "./tts";
 import { pronunciation } from "./pronunciation";
@@ -125,6 +125,17 @@ export class KaakatuView extends ItemView {
 
     // Toolbar under the player: language picker + harvest-mode toggles.
     const toolbar = container.createDiv({ cls: "lg-toolbar" });
+
+    const saveTranscriptBtn = toolbar.createEl("button", {
+      cls: "lg-option-btn",
+      type: "button",
+      text: "Save transcript",
+    });
+    saveTranscriptBtn.setAttribute(
+      "title",
+      "Save the full transcript to this video's note"
+    );
+    saveTranscriptBtn.addEventListener("click", () => void this.saveTranscript());
 
     this.langSelectEl = toolbar.createEl("select", { cls: "lg-lang-select" });
     this.langSelectEl.style.display = "none";
@@ -584,6 +595,20 @@ export class KaakatuView extends ItemView {
     );
   }
 
+  /** Build the card options shared by seeding and transcript saving. */
+  private getCardOptions(bidirectional: boolean): CardOptions {
+    return {
+      deckTag: this.plugin.settings.deckTag,
+      seedTags: this.plugin.settings.seedTags,
+      cardFormat: this.plugin.settings.cardFormat,
+      includeSourceLink: this.plugin.settings.includeSourceLink,
+      audioOnQuestion: this.plugin.settings.audioOnQuestion,
+      includeTranslation: this.plugin.settings.includeTranslation,
+      includePronunciation: this.plugin.settings.includePronunciation,
+      bidirectional,
+    };
+  }
+
   private async setVideoOption(key: keyof VideoOptions, value: boolean) {
     if (!this.videoId) return;
     const opts = this.getVideoOptions();
@@ -651,16 +676,7 @@ export class KaakatuView extends ItemView {
         targetLanguage: this.targetLanguage || undefined,
       };
 
-      const cardOptions: CardOptions = {
-        deckTag: this.plugin.settings.deckTag,
-        seedTags: this.plugin.settings.seedTags,
-        cardFormat: this.plugin.settings.cardFormat,
-        includeSourceLink: this.plugin.settings.includeSourceLink,
-        audioOnQuestion: this.plugin.settings.audioOnQuestion,
-        includeTranslation: this.plugin.settings.includeTranslation,
-        includePronunciation: this.plugin.settings.includePronunciation,
-        bidirectional: videoOptions.bidirectional,
-      };
+      const cardOptions = this.getCardOptions(videoOptions.bidirectional);
 
       // AI cloze mode: blank the salient word instead of a plain phrase card.
       if (videoOptions.aiCloze) {
@@ -724,6 +740,45 @@ export class KaakatuView extends ItemView {
       working.hide();
       new Notice(
         `Kaakatu: ✗ failed to plant (${err instanceof Error ? err.message : err})`,
+        10000
+      );
+    }
+  }
+
+  /** Save the full transcript into this video's note under its own section. */
+  private async saveTranscript() {
+    if (!this.videoId || !this.transcript.length) {
+      new Notice("Kaakatu: load a video with captions first.", 8000);
+      return;
+    }
+
+    const working = new Notice("Kaakatu: saving transcript…", 0);
+    try {
+      const transcriptText = this.transcript
+        .map((s) => `[${fmtTime(s.offset)}] ${s.text}`)
+        .join("\n");
+
+      const meta: VideoNoteMeta = {
+        videoId: this.videoId,
+        videoTitle: this.videoTitle || this.videoId,
+        channel: this.videoChannel || undefined,
+        targetLanguage: this.targetLanguage || undefined,
+      };
+
+      const path = await appendTranscript(
+        this.app.vault,
+        this.plugin.settings.notesFolder,
+        meta,
+        this.getCardOptions(false),
+        transcriptText
+      );
+
+      working.hide();
+      new Notice(`Kaakatu: ✓ transcript saved → ${path}`, 8000);
+    } catch (err) {
+      working.hide();
+      new Notice(
+        `Kaakatu: ✗ transcript save failed (${err instanceof Error ? err.message : err})`,
         10000
       );
     }

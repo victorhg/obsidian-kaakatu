@@ -31,6 +31,8 @@ item to the top "Done" section when it ships.
 - [x] Vocabulary pane — per-language source choice (chain model + settings)
 - [x] Settings glow-up — closed navigable sections (General / AI / Audio & TTS /
       Vocabulary / About) with current-value summaries + AI warning indicator
+- [x] Save transcript to note — Studio button writes a timestamped `## Transcript`
+      section at the end of the video's seed note
 
 ---
 
