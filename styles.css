@@ -338,6 +338,11 @@
   flex: none;
 }
 
+.kaakatu-vocab-lang {
+  flex: none;
+  max-width: 160px;
+}
+
 .kaakatu-vocab-status {
   font-size: 0.9em;
   color: var(--text-muted);

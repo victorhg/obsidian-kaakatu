@@ -10,6 +10,7 @@ import {
 import { convert } from "pinyin-pro";
 import { buildCardMarkdown, appendCardToNote } from "./cards";
 import { TTS } from "./tts";
+import { spanishProvider } from "./wordnet";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_VOCAB = "kaakatu-vocab-view";
@@ -231,9 +232,15 @@ class CcedictProvider implements DictionaryProvider {
   }
 }
 
-// Module singleton. Step 2 replaces this single reference with a registry +
-// language router (script detection / a language selector).
+// Provider registry + language selector. New languages drop in here.
 const ccedictProvider = new CcedictProvider();
+const providers: DictionaryProvider[] = [ccedictProvider, spanishProvider];
+
+/** Tatoeba source-language codes (ISO 639-3) per provider. */
+const TATOEBA_CODES: Record<string, string> = {
+  cccedict: "cmn",
+  "wordnet-es": "spa",
+};
 
 interface Example {
   text: string;
@@ -261,10 +268,10 @@ function findEnglish(translations: unknown): string {
 }
 
 /** Example sentences from Tatoeba (CC BY 2.0 FR). Chinese → English for now. */
-async function fetchExamples(word: string): Promise<Example[]> {
+async function fetchExamples(word: string, from: string): Promise<Example[]> {
   const url =
     "https://tatoeba.org/en/api_v0/search" +
-    `?from=cmn&to=eng&query=${encodeURIComponent(word)}`;
+    `?from=${from}&to=eng&query=${encodeURIComponent(word)}`;
   const res = await requestUrl({ url });
   const data = res.json as {
     results?: Array<{ text?: string; translations?: unknown }>;
@@ -285,6 +292,7 @@ export class VocabView extends ItemView {
   private inputEl: HTMLInputElement;
   private statusEl: HTMLElement;
   private resultsEl: HTMLElement;
+  private langEl: HTMLSelectElement;
   private debounce = 0;
 
   constructor(leaf: WorkspaceLeaf, private plugin: KaakatuPlugin) {
@@ -312,15 +320,22 @@ export class VocabView extends ItemView {
     const heading = header.createDiv({ cls: "kaakatu-read-heading" });
     heading.createEl("h4", { text: "Vocabulary" });
     heading.createEl("p", {
-      text: "Search pinyin or hanzi",
+      text: "Look up a word",
       cls: "kaakatu-read-subtext",
     });
+
+    this.langEl = header.createEl("select", { cls: "kaakatu-vocab-lang" });
+    for (const p of providers) {
+      const opt = this.langEl.createEl("option", { text: p.label });
+      opt.value = p.id;
+    }
+    this.langEl.addEventListener("change", () => void this.onLanguageChanged());
 
     const form = container.createDiv({ cls: "kaakatu-vocab-form" });
     this.inputEl = form.createEl("input", {
       cls: "kaakatu-vocab-input",
       type: "text",
-      placeholder: "你好 · nǐ hǎo · ni3hao3 · nihao",
+      placeholder: "你好 · nǐ hǎo · hola",
     });
     const btn = form.createEl("button", {
       cls: "kaakatu-vocab-search",
@@ -348,15 +363,34 @@ export class VocabView extends ItemView {
   }
 
   private async initDictionary() {
+    await this.ensureProvider(this.activeProvider());
+  }
+
+  private activeProvider(): DictionaryProvider {
+    const id = this.langEl?.value;
+    return providers.find((p) => p.id === id) ?? providers[0];
+  }
+
+  private async ensureProvider(p: DictionaryProvider): Promise<boolean> {
+    if (p.loaded) return true;
+    this.renderStatus(`Loading ${p.label}…`);
     try {
-      await ccedictProvider.ensureLoaded(this.app);
+      await p.ensureLoaded(this.app);
       this.renderStatus(
-        `${ccedictProvider.count.toLocaleString()} words · Chinese (CC-CEDICT) · offline`
+        `${p.count.toLocaleString()} words · ${p.label} · offline`
       );
+      return true;
     } catch (err) {
       this.renderStatus(
         `Dictionary failed — ${err instanceof Error ? err.message : err}`
       );
+      return false;
+    }
+  }
+
+  private async onLanguageChanged() {
+    if (await this.ensureProvider(this.activeProvider())) {
+      void this.runSearch();
     }
   }
 
@@ -374,22 +408,10 @@ export class VocabView extends ItemView {
       return;
     }
 
-    if (!ccedictProvider.loaded) {
-      this.renderStatus("Loading dictionary…");
-      try {
-        await ccedictProvider.ensureLoaded(this.app);
-      } catch (err) {
-        this.renderStatus(
-          `Dictionary failed — ${err instanceof Error ? err.message : err}`
-        );
-        return;
-      }
-      this.renderStatus(
-        `${ccedictProvider.count.toLocaleString()} words · Chinese (CC-CEDICT) · offline`
-      );
-    }
+    const provider = this.activeProvider();
+    if (!(await this.ensureProvider(provider))) return;
 
-    this.renderResults(ccedictProvider.lookup(q), q);
+    this.renderResults(provider.lookup(q), q);
   }
 
   private renderStatus(text: string) {
@@ -480,8 +502,11 @@ export class VocabView extends ItemView {
     container.style.display = "block";
     toggle.setText("Examples ▾");
 
-    if (exampleCache.has(e.headword)) {
-      this.renderExamples(container, exampleCache.get(e.headword)!);
+    const from = TATOEBA_CODES[this.activeProvider().id] ?? "cmn";
+    const cacheKey = `${from}:${e.headword}`;
+
+    if (exampleCache.has(cacheKey)) {
+      this.renderExamples(container, exampleCache.get(cacheKey)!);
       return;
     }
 
@@ -492,8 +517,8 @@ export class VocabView extends ItemView {
     });
 
     try {
-      const examples = await fetchExamples(e.headword);
-      exampleCache.set(e.headword, examples);
+      const examples = await fetchExamples(e.headword, from);
+      exampleCache.set(cacheKey, examples);
       container.empty();
       this.renderExamples(container, examples);
     } catch {
