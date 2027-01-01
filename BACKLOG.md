@@ -38,9 +38,9 @@ item to the top "Done" section when it ships.
 - [x] Analyze spaced repetition data — SRS report (overdue load, leeches,
       ease-hell cards, never-reviewed cards, per-note breakdown)
 - [x] Vault health — live dashboard (view + ribbon + command) with click-through
-      to offending notes and auto-refresh, plus dated snapshots (`Language Garden
-      Health - YYYY-MM-DD.md`) via command / settings button / dashboard button
-      (read-only, single snapshot file per run, skips `Analysis/`)
+      that jumps to the exact card line, auto-refresh, plus dated snapshots
+      (`Language Garden Health - YYYY-MM-DD.md`) via command / settings button /
+      dashboard button (read-only, single snapshot file per run, skips `Analysis/`)
 
 > See `research/having-too-many-flashcards-will-reach-a-burnout-stage-of-the-having-a-few-thousands-cards.md`
 > for the burnout/reduction research behind these analysis features.

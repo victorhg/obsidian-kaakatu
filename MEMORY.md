@@ -77,7 +77,11 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   vault health snapshot", a Settings → General button, or the dashboard's
   "Save snapshot") that double as an improvement history. Read-only: never
   modifies any note; only writes the one snapshot file per run. Scans skip
-  every `Analysis/` folder (via `isKaakatuReport`).
+  every `Analysis/` folder (via `isKaakatuReport`). Dashboard rows **jump to
+  the exact card line** (`openFile(…, { eState: { line } })` + `setCursor` +
+  `scrollIntoView`, matching the Spaced Repetition plugin's jump-to-card);
+  card line numbers come from `parseFrontLines` (analyze.ts) and
+  `parseSrComments` (srs.ts).
 - **TTS** (`src/tts.ts`): browser speech (default) / Google / OpenAI-compatible
   providers, mirroring SR's `ttsProvider`/`ttsVoice`/`ttsBaseUrl`/`ttsApiKey`/
   `ttsModel` config. Browser speech produces no file (can't be embedded on cards).
