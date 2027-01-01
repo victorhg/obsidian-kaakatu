@@ -108,9 +108,12 @@ function parseWnLmf(xml: string): Record<string, WordnetSense[]> {
     const id = s["@_id"];
     if (typeof id !== "string") continue;
     const defs = ensureArray(s.Definition);
-    const definition = defs.map(textOf).find((d) => d.length > 0) ?? "";
+    const nativeDef = defs.map(textOf).find((d) => d.length > 0) ?? "";
+    // Prefer the English dc:description (OdeNet) over the native Definition.
+    const dcDesc =
+      typeof s["@_dc:description"] === "string" ? s["@_dc:description"] : "";
     synsets.set(id, {
-      definition,
+      definition: dcDesc || nativeDef,
       pos: mapPos(s["@_partOfSpeech"] as string),
     });
   }
@@ -353,4 +356,12 @@ export const italianProvider = new WordnetProvider({
   label: "Italiano (OMW)",
   url: `${OMW_BASE}/omw-it-1.4.tar.xz`,
   stemmer: "italian",
+});
+
+export const germanProvider = new WordnetProvider({
+  id: "wordnet-de",
+  langCode: "de",
+  label: "Deutsch (OdeNet)",
+  url: "https://github.com/hdaSprachtechnologie/odenet/releases/download/v1.4/odenet-1.4.tar.xz",
+  stemmer: "german",
 });

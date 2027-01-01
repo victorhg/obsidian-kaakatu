@@ -16,6 +16,7 @@ import {
   frenchProvider,
   portugueseProvider,
   italianProvider,
+  germanProvider,
 } from "./wordnet";
 import type KaakatuPlugin from "./main";
 
@@ -247,6 +248,7 @@ const providers: DictionaryProvider[] = [
   frenchProvider,
   portugueseProvider,
   italianProvider,
+  germanProvider,
 ];
 
 /** Tatoeba source-language codes (ISO 639-3) per provider. */
@@ -257,6 +259,7 @@ const TATOEBA_CODES: Record<string, string> = {
   "wordnet-fr": "fra",
   "wordnet-pt": "por",
   "wordnet-it": "ita",
+  "wordnet-de": "deu",
 };
 
 interface Example {
