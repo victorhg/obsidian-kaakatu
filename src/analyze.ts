@@ -35,6 +35,8 @@ export interface CollectionDupGroup {
   files: number;
   /** Up to 5 note paths containing the card. */
   fileList: string[];
+  /** Note path + line for each occurrence (up to 5), for jump-to-card links. */
+  locations: { path: string; line: number }[];
 }
 
 export interface CollectionDupReport {
@@ -66,19 +68,29 @@ function cleanFront(s: string): string {
 
 /** Extract card fronts (single-line `::`/`:::`, cloze `==`, and multi-line
  * cards where the front is the line above a bare `?`/`??` separator). */
-export function parseFronts(content: string): string[] {
-  const fronts: string[] = [];
+export interface FrontLine {
+  front: string;
+  /** 0-based line of the card front, for "jump to card" navigation. */
+  line: number;
+}
+
+/** Parse card fronts together with their 0-based line index. */
+export function parseFrontLines(content: string): FrontLine[] {
+  const fronts: FrontLine[] = [];
   const lines = content.split("\n");
   let prev = "";
+  let prevIndex = -1;
   for (let i = 0; i < lines.length; i++) {
     const s = lines[i].replace(/<!--SR:!.*?-->/g, "").trim();
     if (!s) continue;
     if (/^\[\[[^\]]*\]\]$/.test(s)) {
       prev = "";
+      prevIndex = -1;
       continue; // date header
     }
     if (/^[═]+$/.test(s)) {
       prev = "";
+      prevIndex = -1;
       continue; // section divider
     }
 
@@ -86,9 +98,10 @@ export function parseFronts(content: string): string[] {
     if (s === "?" || s === "??") {
       if (prev && !/^!\[\[/.test(prev)) {
         const front = cleanFront(prev);
-        if (front) fronts.push(front);
+        if (front) fronts.push({ front, line: prevIndex });
       }
       prev = "";
+      prevIndex = -1;
       continue;
     }
 
@@ -97,10 +110,17 @@ export function parseFronts(content: string): string[] {
     else if (s.includes("==")) front = s;
 
     front = cleanFront(front);
-    if (front) fronts.push(front);
+    if (front) fronts.push({ front, line: i });
     prev = s;
+    prevIndex = i;
   }
   return fronts;
+}
+
+/** Extract card fronts (single-line `::`/`:::`, cloze `==`, and multi-line
+ * cards where the front is the line above a bare `?`/`??` separator). */
+export function parseFronts(content: string): string[] {
+  return parseFrontLines(content).map((f) => f.front);
 }
 
 function findDeadMarkers(content: string): { line: number; text: string }[] {
@@ -204,45 +224,68 @@ export async function findCollectionDuplicates(
 ): Promise<CollectionDupReport> {
   const files = vault.getMarkdownFiles().filter((f) => !isKaakatuReport(f.path));
 
-  const exact = new Map<string, { occurrences: number; files: Set<string> }>();
+  const exact = new Map<
+    string,
+    { occurrences: number; files: Set<string>; locations: { path: string; line: number }[] }
+  >();
   const near = new Map<
     string,
-    { occurrences: number; files: Set<string>; samples: Set<string> }
+    {
+      occurrences: number;
+      files: Set<string>;
+      samples: Set<string>;
+      locations: { path: string; line: number }[];
+    }
   >();
 
   let totalCards = 0;
 
   for (const file of files) {
     const content = await vault.cachedRead(file);
-    const fronts = parseFronts(content);
+    const fronts = parseFrontLines(content);
     totalCards += fronts.length;
 
     const seenExact = new Set<string>();
-    for (const f of fronts) {
-      if (!seenExact.has(f)) {
-        seenExact.add(f);
-        const e = exact.get(f) ?? { occurrences: 0, files: new Set() };
+    for (const { front, line } of fronts) {
+      if (!seenExact.has(front)) {
+        seenExact.add(front);
+        const e = exact.get(front) ?? {
+          occurrences: 0,
+          files: new Set<string>(),
+          locations: [],
+        };
         e.occurrences++;
         e.files.add(file.path);
-        exact.set(f, e);
+        if (e.locations.length < 5) e.locations.push({ path: file.path, line });
+        exact.set(front, e);
       }
 
-      const key = normalizeKey(f);
+      const key = normalizeKey(front);
       if (!key) continue;
       const n = near.get(key) ?? {
         occurrences: 0,
-        files: new Set(),
-        samples: new Set(),
+        files: new Set<string>(),
+        samples: new Set<string>(),
+        locations: [],
       };
       n.occurrences++;
       n.files.add(file.path);
-      if (n.samples.size < 3) n.samples.add(f);
+      if (n.samples.size < 3) n.samples.add(front);
+      if (n.locations.length < 5) n.locations.push({ path: file.path, line });
       near.set(key, n);
     }
   }
 
   const toGroups = (
-    map: Map<string, { occurrences: number; files: Set<string>; samples?: Set<string> }>,
+    map: Map<
+      string,
+      {
+        occurrences: number;
+        files: Set<string>;
+        samples?: Set<string>;
+        locations: { path: string; line: number }[];
+      }
+    >,
     wantNear: boolean
   ): CollectionDupGroup[] => {
     const groups: CollectionDupGroup[] = [];
@@ -255,6 +298,7 @@ export async function findCollectionDuplicates(
         occurrences: v.occurrences,
         files: v.files.size,
         fileList: [...v.files].slice(0, 5),
+        locations: v.locations,
       });
     }
     return groups

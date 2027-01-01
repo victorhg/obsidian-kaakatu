@@ -40,6 +40,8 @@ export interface SrCardSchedule {
   lapses?: number;
   /** The card front this schedule belongs to (best effort). */
   front?: string;
+  /** 0-based line of the card front, for "jump to card" navigation. */
+  line?: number;
   suspended: boolean;
   /** True when the card has never been reviewed (sentinel due date / new state). */
   isNew: boolean;
@@ -67,9 +69,9 @@ export interface SrCollectionReport {
   cardsDue: number;
   cardsOverdue: number;
   /** Cards failing repeatedly (FSRS lapses >= threshold, or SM-2 ease hell). */
-  leeches: { path: string; front?: string; lapses: number; ease: number }[];
+  leeches: { path: string; front?: string; line?: number; lapses: number; ease: number }[];
   /** Cards with ease < 160 (the "ease hell" signature). */
-  lowEase: { path: string; front?: string; ease: number }[];
+  lowEase: { path: string; front?: string; line?: number; ease: number }[];
   /** Per-note summary rows. */
   notes: {
     path: string;
@@ -205,14 +207,20 @@ export function parseSrComments(content: string): SrCardSchedule[] {
 
     const commentIndex = content.slice(0, match.index).split("\n").length - 1;
     let front: string | undefined;
+    let frontLine: number | undefined;
     for (const f of fronts) {
-      if (f.index <= commentIndex) front = f.front;
-      else break;
+      if (f.index <= commentIndex) {
+        front = f.front;
+        frontLine = f.index;
+      } else break;
     }
 
     for (const seg of segments) {
       const card = parseCardSegment(seg, front);
-      if (card) cards.push(card);
+      if (card) {
+        if (frontLine !== undefined) card.line = frontLine;
+        cards.push(card);
+      }
     }
   }
   return cards;
@@ -294,12 +302,18 @@ export async function analyzeSrsCollection(
         report.leeches.push({
           path: file.path,
           front: card.front,
+          line: card.line,
           lapses,
           ease: card.ease,
         });
       }
       if (card.ease < LOW_EASE_THRESHOLD) {
-        report.lowEase.push({ path: file.path, front: card.front, ease: card.ease });
+        report.lowEase.push({
+          path: file.path,
+          front: card.front,
+          line: card.line,
+          ease: card.ease,
+        });
       }
     }
 

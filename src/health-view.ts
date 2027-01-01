@@ -1,4 +1,4 @@
-import { ItemView, WorkspaceLeaf, TFile, Notice } from "obsidian";
+import { ItemView, WorkspaceLeaf, TFile, MarkdownView, Notice } from "obsidian";
 import { analyzeVaultHealth, saveVaultHealth, VaultHealth } from "./health";
 import type KaakatuPlugin from "./main";
 
@@ -110,20 +110,39 @@ export class HealthView extends ItemView {
     }
   }
 
-  private openNote(path: string) {
+  private async openCard(path: string, line?: number) {
     const file = this.app.vault.getAbstractFileByPath(path);
-    if (file instanceof TFile) {
-      void this.app.workspace.getLeaf(true).openFile(file);
+    if (!(file instanceof TFile)) return;
+
+    const leaf = this.app.workspace.getLeaf(true);
+    await leaf.openFile(
+      file,
+      line !== undefined ? { eState: { line } } : undefined
+    );
+
+    // Jump the cursor to the exact card line (the Spaced Repetition plugin's
+    // "jump to card" behaviour).
+    if (line !== undefined && leaf.view instanceof MarkdownView) {
+      leaf.view.editor.setCursor({ line, ch: 0 });
+      leaf.view.editor.scrollIntoView({
+        from: { line, ch: 0 },
+        to: { line, ch: 0 },
+      });
     }
   }
 
-  private noteLink(container: HTMLElement, path: string, label?: string) {
+  private noteLink(
+    container: HTMLElement,
+    path: string,
+    label?: string,
+    line?: number
+  ) {
     const name = label ?? (path.replace(/\.md$/, "").split("/").pop() ?? path);
     const a = container.createEl("a", { text: name, cls: "lg-health-note" });
     a.setAttribute("href", "#");
     a.addEventListener("click", (e) => {
       e.preventDefault();
-      this.openNote(path);
+      void this.openCard(path, line);
     });
     return a;
   }
@@ -173,7 +192,7 @@ export class HealthView extends ItemView {
         const row = sec.createDiv({ cls: "lg-health-row" });
         row.createSpan({ text: l.front ?? "—", cls: "lg-health-front" });
         row.createSpan({ text: `${l.lapses} lapses`, cls: "lg-health-muted" });
-        this.noteLink(row, l.path);
+        this.noteLink(row, l.path, undefined, l.line);
       }
     }
 
@@ -184,7 +203,7 @@ export class HealthView extends ItemView {
         const row = sec.createDiv({ cls: "lg-health-row" });
         row.createSpan({ text: l.front ?? "—", cls: "lg-health-front" });
         row.createSpan({ text: `ease ${l.ease}`, cls: "lg-health-muted" });
-        this.noteLink(row, l.path);
+        this.noteLink(row, l.path, undefined, l.line);
       }
     }
 
@@ -193,17 +212,22 @@ export class HealthView extends ItemView {
     if (dupGroups > 0) {
       const sec = this.section(`Duplicates (${dupGroups})`);
       const list = [
-        ...h.duplicates.exact.map((g) => ({ text: g.text, files: g.fileList })),
+        ...h.duplicates.exact.map((g) => ({
+          text: g.text,
+          locations: g.locations,
+        })),
         ...h.duplicates.near.map((g) => ({
           text: g.samples.join(" / "),
-          files: g.fileList,
+          locations: g.locations,
         })),
       ];
       for (const d of list.slice(0, MAX_VIEW_ROWS)) {
         const row = sec.createDiv({ cls: "lg-health-row" });
         row.createSpan({ text: d.text, cls: "lg-health-front" });
         const files = row.createDiv({ cls: "lg-health-files" });
-        d.files.forEach((f) => this.noteLink(files, f));
+        for (const loc of d.locations) {
+          this.noteLink(files, loc.path, undefined, loc.line);
+        }
       }
     }
 
