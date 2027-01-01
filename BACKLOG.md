@@ -42,10 +42,13 @@ item to the top "Done" section when it ships.
 
 ## 🟡 High impact, medium effort
 
-- [ ] **Vocabulary pane — multilingual** — extend `src/vocab.ts` with offline
-      WordNet/OMW providers for the other 9 languages + provider-order settings.
-      (Chinese CC-CEDICT slice shipped — see Done. Node spike
-      `scripts/spike-cccedict.mjs` validated the CC-CEDICT approach.)
+- [ ] **Vocabulary pane — multilingual** — extend to the 10 Kaakatu reference
+      languages (`planning/multilingual-dictionary-languages.md`). Ships a
+      **per-language source choice** (WordNet / Wiktionary / AI, offline-first
+      fallback) so each user picks their own source. Tiers: (1) WordNet configs
+      for ja/fr/pt/it + source settings, (2) German via OdeNet + Wiktionary
+      provider, (3) AI provider for ko/hi/sw.
+      (Chinese CC-CEDICT + Spanish WordNet pilots shipped — see Done.)
 - [ ] **Word-level known/unknown highlighting** (LingQ-style) — blue / yellow /
       plain word tracking across all content.
 - [ ] **Full-transcript list view** — dual-language columns + auto-scroll
