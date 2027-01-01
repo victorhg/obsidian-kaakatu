@@ -38,11 +38,11 @@ item to the top "Done" section when it ships.
 
 - [x] **Read any note** — run any existing note/article/pasted text through the
       hover + harvest pipeline (reuses everything). *(Experimental — under evaluation)*
-- [ ] **Translation hide toggle** — hide the inline translation for a
+- [x] **Translation hide toggle** — hide the inline translation for a
       comprehension check (sentence-mode listening test).
-- [ ] **AI smart cloze** — AI picks the salient word(s) to blank out for a
+- [x] **AI smart cloze** — AI picks the salient word(s) to blank out for a
       fill-in-the-blank card.
-- [ ] **Bidirectional cards** — recognition + production (`:::`), mostly a
+- [x] **Bidirectional cards** — recognition + production (`:::`), mostly a
       settings addition.
 
 ## 🟡 High impact, medium effort

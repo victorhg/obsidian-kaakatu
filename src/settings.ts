@@ -13,6 +13,14 @@ import { LANGUAGES as VOCAB_LANGUAGES } from "./vocab-config";
 export type CardFormat = "multi-line" | "single-line";
 export type TtsProvider = "browser" | "google" | "openai-compatible";
 
+/** Per-video harvest overrides, keyed by YouTube video id. */
+export interface VideoOptions {
+  /** Make harvested cards fill-in-the-blank (AI picks the salient word). */
+  aiCloze: boolean;
+  /** Write cards as recognition + production (`:::`), not just recognition. */
+  bidirectional: boolean;
+}
+
 export interface KaakatuSettings {
   /** Learner's base language, as a language code (e.g. "en"). Translation target. */
   mainLanguage: string;
@@ -30,6 +38,8 @@ export interface KaakatuSettings {
   includeTranslation: boolean;
   /** Generate and include romanized pronunciation on the card's answer. */
   includePronunciation: boolean;
+  /** Hide the inline translation on the video transcript (comprehension check). */
+  hideTranslation: boolean;
 
   // ── AI configuration ────────────────────────────────────────────
   aiProvider: string;
@@ -53,6 +63,8 @@ export interface KaakatuSettings {
   listenFontSize: number;
   /** Language id → ordered enabled dictionary source ids (user-configurable). */
   vocabSources: Record<string, string[]>;
+  /** Per-video harvest overrides, keyed by YouTube video id. */
+  videoOptions: Record<string, VideoOptions>;
 }
 
 export const DEFAULT_SETTINGS: KaakatuSettings = {
@@ -64,6 +76,7 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   includeSourceLink: true,
   includeTranslation: true,
   includePronunciation: false,
+  hideTranslation: false,
 
   aiProvider: "openai",
   aiBaseUrl: "",
@@ -84,6 +97,7 @@ export const DEFAULT_SETTINGS: KaakatuSettings = {
   listenModalHeight: 60,
   listenFontSize: 22,
   vocabSources: {},
+  videoOptions: {},
 };
 
 export const LANGUAGES: Record<string, string> = {
@@ -180,6 +194,11 @@ export class KaakatuSettingTab extends PluginSettingTab {
             name: "Include translation",
             desc: "Include the main-language translation on the card's answer.",
             control: { type: "toggle", key: "includeTranslation" },
+          },
+          {
+            name: "Hide translation",
+            desc: "Hide the inline translation on the video transcript so you can test comprehension before checking the meaning.",
+            control: { type: "toggle", key: "hideTranslation" },
           },
           {
             name: "Include pronunciation",

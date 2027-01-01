@@ -25,6 +25,7 @@ export interface CardOptions {
   audioOnQuestion: boolean;
   includeTranslation: boolean;
   includePronunciation: boolean;
+  bidirectional: boolean;
 }
 
 function fmtTime(seconds: number): string {
@@ -49,16 +50,21 @@ export function buildFlashcard(
   if (opts.includePronunciation && seed.pronunciation) baseBack.push(seed.pronunciation);
   if (opts.includeSourceLink) baseBack.push(sourceLink(seed));
 
+  // `:::` (single-line) / `??` (multi-line) make the card bidirectional — the
+  // Spaced Repetition plugin then tests both recognition and production.
+  const inlineSep = opts.bidirectional ? ":::" : "::";
+  const multiSep = opts.bidirectional ? "??" : "?";
+
   if (opts.cardFormat === "single-line") {
     if (audio) baseBack.push(audio);
-    return `${seed.phrase}::${baseBack.join(" ")}`;
+    return `${seed.phrase}${inlineSep}${baseBack.join(" ")}`;
   }
 
   const backParts = [...baseBack];
   if (!opts.audioOnQuestion && audio) backParts.push(audio);
   const frontParts = [seed.phrase];
   if (opts.audioOnQuestion && audio) frontParts.push(audio);
-  return `${frontParts.join("\n")}\n?\n${backParts.join("\n")}`;
+  return `${frontParts.join("\n")}\n${multiSep}\n${backParts.join("\n")}`;
 }
 
 /**
@@ -166,20 +172,14 @@ async function ensureFolder(vault: Vault, folder: string): Promise<void> {
   await vault.createFolder(folder);
 }
 
-/**
- * Persist a seed as a flashcard inside its video note (one note per video).
- * Creates the note on first harvest, appends to it afterwards. Returns the
- * note path so the caller can surface it.
- */
-export async function appendSeed(
+async function writeSeedNote(
   vault: Vault,
   folder: string,
   seed: Seed,
   opts: CardOptions,
-  audio?: string
+  card: string
 ): Promise<string> {
   const path = notePathFor(folder, seed);
-  const card = buildFlashcard(seed, opts, audio);
 
   const existing = vault.getAbstractFileByPath(path);
   if (existing instanceof TFile) {
@@ -203,4 +203,36 @@ export async function appendSeed(
   ].join("\n");
   await vault.create(path, body);
   return path;
+}
+
+/**
+ * Persist a seed as a flashcard inside its video note (one note per video).
+ * Creates the note on first harvest, appends to it afterwards. Returns the
+ * note path so the caller can surface it.
+ */
+export async function appendSeed(
+  vault: Vault,
+  folder: string,
+  seed: Seed,
+  opts: CardOptions,
+  audio?: string
+): Promise<string> {
+  return writeSeedNote(
+    vault,
+    folder,
+    seed,
+    opts,
+    buildFlashcard(seed, opts, audio)
+  );
+}
+
+/** Persist an AI-generated cloze (`==blank==`) as a flashcard in the video note. */
+export async function appendClozeSeed(
+  vault: Vault,
+  folder: string,
+  seed: Seed,
+  opts: CardOptions,
+  clozeText: string
+): Promise<string> {
+  return writeSeedNote(vault, folder, seed, opts, clozeText.trim());
 }

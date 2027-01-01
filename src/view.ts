@@ -1,8 +1,10 @@
 import { ItemView, WorkspaceLeaf, setIcon, MarkdownRenderer, Notice } from "obsidian";
 import { fetchTranscript, TranscriptSegment, fetchVideoMeta, LanguageTrack } from "./transcript";
-import { appendSeed, Seed } from "./cards";
+import { appendSeed, appendClozeSeed, Seed, CardOptions } from "./cards";
+import { aiMakeCloze } from "./ai";
 import { TTS } from "./tts";
 import { pronunciation } from "./pronunciation";
+import type { VideoOptions } from "./settings";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_KAAKATU = "kaakatu-view";
@@ -77,6 +79,9 @@ export class KaakatuView extends ItemView {
   private isAudioShadowing = false;
   private shadowingAudioOffset: number | null = null;
 
+  private clozeToggleEl: HTMLButtonElement;
+  private bidirectionalToggleEl: HTMLButtonElement;
+
   constructor(leaf: WorkspaceLeaf, private plugin: KaakatuPlugin) {
     super(leaf);
   }
@@ -101,11 +106,37 @@ export class KaakatuView extends ItemView {
     const header = container.createDiv({ cls: "lg-header" });
     header.createEl("h4", { text: "Kaakatu — Language Garden Studio" });
 
-    this.langSelectEl = header.createEl("select", { cls: "lg-lang-select" });
+    const controls = header.createDiv({ cls: "lg-header-controls" });
+
+    this.langSelectEl = controls.createEl("select", { cls: "lg-lang-select" });
     this.langSelectEl.style.display = "none";
     this.langSelectEl.addEventListener("change", () => {
       void this.changeLanguage(this.langSelectEl.value);
     });
+
+    this.clozeToggleEl = controls.createEl("button", {
+      cls: "lg-option-btn",
+      type: "button",
+      text: "Cloze",
+    });
+    this.clozeToggleEl.setAttribute(
+      "title",
+      "Harvest phrases as AI fill-in-the-blank cards (needs a configured AI provider)"
+    );
+    this.clozeToggleEl.addEventListener("click", () => void this.toggleAiCloze());
+
+    this.bidirectionalToggleEl = controls.createEl("button", {
+      cls: "lg-option-btn",
+      type: "button",
+      text: "Both ways",
+    });
+    this.bidirectionalToggleEl.setAttribute(
+      "title",
+      "Harvest cards as recognition + production (:::) instead of recognition only"
+    );
+    this.bidirectionalToggleEl.addEventListener("click", () =>
+      void this.toggleBidirectional()
+    );
 
     const form = container.createEl("form", { cls: "lg-url-form" });
     form.addEventListener("submit", (e) => {
@@ -173,6 +204,7 @@ export class KaakatuView extends ItemView {
     this.videoTitle = id;
     this.videoChannel = "";
     this.targetLanguage = "";
+    this.updateOptionToggles();
 
     await this.ensureYouTubeAPI();
     this.createPlayer(id);
@@ -409,7 +441,7 @@ export class KaakatuView extends ItemView {
     void MarkdownRenderer.render(this.app, seg.text, textEl, "", this);
 
     const translation = this.loadedTranslations[this.activeIndex];
-    if (translation) {
+    if (translation && !this.plugin.settings.hideTranslation) {
       card.createEl("div", { cls: "lg-np-translation", text: translation });
     }
 
@@ -538,6 +570,45 @@ export class KaakatuView extends ItemView {
     }
   }
 
+  /** Read the persisted harvest overrides for the current video. */
+  private getVideoOptions(): VideoOptions {
+    return (
+      this.plugin.settings.videoOptions[this.videoId ?? ""] ?? {
+        aiCloze: false,
+        bidirectional: false,
+      }
+    );
+  }
+
+  private async setVideoOption(key: keyof VideoOptions, value: boolean) {
+    if (!this.videoId) return;
+    const opts = this.getVideoOptions();
+    opts[key] = value;
+    this.plugin.settings.videoOptions[this.videoId] = opts;
+    await this.plugin.saveSettings();
+    this.updateOptionToggles();
+  }
+
+  private async toggleAiCloze() {
+    await this.setVideoOption("aiCloze", !this.getVideoOptions().aiCloze);
+  }
+
+  private async toggleBidirectional() {
+    await this.setVideoOption(
+      "bidirectional",
+      !this.getVideoOptions().bidirectional
+    );
+  }
+
+  private updateOptionToggles() {
+    const opts = this.getVideoOptions();
+    this.clozeToggleEl?.toggleClass("lg-option-active", opts.aiCloze);
+    this.bidirectionalToggleEl?.toggleClass(
+      "lg-option-active",
+      opts.bidirectional
+    );
+  }
+
   /** Translate the active phrase into the main language for inline display. */
   private async translateActiveSegment() {
     const idx = this.activeIndex;
@@ -565,15 +636,7 @@ export class KaakatuView extends ItemView {
     try {
       const phrase = seg.text.replace(/\s+/g, " ").trim();
       const idx = this.activeIndex;
-      let translation = "";
-      if (this.plugin.settings.includeTranslation) {
-        translation =
-          this.loadedTranslations[idx] ??
-          (await this.plugin.translateText(phrase));
-      }
-      const pronunciationText = this.plugin.settings.includePronunciation
-        ? await pronunciation(phrase)
-        : "";
+      const videoOptions = this.getVideoOptions();
 
       const seed: Seed = {
         phrase,
@@ -582,9 +645,60 @@ export class KaakatuView extends ItemView {
         videoTitle: this.videoTitle || this.videoId,
         channel: this.videoChannel || undefined,
         targetLanguage: this.targetLanguage || undefined,
-        translation: translation || undefined,
-        pronunciation: pronunciationText || undefined,
       };
+
+      const cardOptions: CardOptions = {
+        deckTag: this.plugin.settings.deckTag,
+        seedTags: this.plugin.settings.seedTags,
+        cardFormat: this.plugin.settings.cardFormat,
+        includeSourceLink: this.plugin.settings.includeSourceLink,
+        audioOnQuestion: this.plugin.settings.audioOnQuestion,
+        includeTranslation: this.plugin.settings.includeTranslation,
+        includePronunciation: this.plugin.settings.includePronunciation,
+        bidirectional: videoOptions.bidirectional,
+      };
+
+      // AI cloze mode: blank the salient word instead of a plain phrase card.
+      if (videoOptions.aiCloze) {
+        if (!this.plugin.getApiKey() && this.plugin.settings.aiProvider !== "local") {
+          working.hide();
+          new Notice(
+            "Kaakatu: set an API key in Settings → Kaakatu → AI first.",
+            8000
+          );
+          return;
+        }
+        const cloze = await aiMakeCloze(phrase, this.plugin.resolveAi());
+        if (!cloze) {
+          working.hide();
+          new Notice(
+            "Kaakatu: ✗ couldn't create a cloze for this phrase.",
+            10000
+          );
+          return;
+        }
+        const path = await appendClozeSeed(
+          this.app.vault,
+          this.plugin.settings.notesFolder,
+          seed,
+          cardOptions,
+          cloze
+        );
+        working.hide();
+        new Notice(`Kaakatu: ✓ planted cloze → ${path}`, 8000);
+        return;
+      }
+
+      let translation = "";
+      if (this.plugin.settings.includeTranslation) {
+        translation =
+          this.loadedTranslations[idx] ??
+          (await this.plugin.translateText(phrase));
+      }
+      seed.translation = translation || undefined;
+      seed.pronunciation = this.plugin.settings.includePronunciation
+        ? (await pronunciation(phrase)) || undefined
+        : undefined;
 
       const audio = await TTS.generateCardAudio(
         this.app,
@@ -596,15 +710,7 @@ export class KaakatuView extends ItemView {
         this.app.vault,
         this.plugin.settings.notesFolder,
         seed,
-        {
-          deckTag: this.plugin.settings.deckTag,
-          seedTags: this.plugin.settings.seedTags,
-          cardFormat: this.plugin.settings.cardFormat,
-          includeSourceLink: this.plugin.settings.includeSourceLink,
-          audioOnQuestion: this.plugin.settings.audioOnQuestion,
-          includeTranslation: this.plugin.settings.includeTranslation,
-          includePronunciation: this.plugin.settings.includePronunciation,
-        },
+        cardOptions,
         audio ?? undefined
       );
 
