@@ -10,7 +10,7 @@ language-learning loop into Obsidian: YouTube video + synchronized transcript
 ("now playing" one phrase at a time) + shadowing + seed harvesting as Spaced
 Repetition flashcards.
 
-See `PRD.md` (product), `obsidian-plugin-plan.html` (full research/plan), and
+See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan), and
 `BACKLOG.md` (tracked future work).
 
 ## Dev vault
@@ -100,7 +100,7 @@ See `PRD.md` (product), `obsidian-plugin-plan.html` (full research/plan), and
   (fixes wrong-track loads like pinyin / Arabic-translation)
 - ✅ Read this note (`src/read.ts` — experimental side-panel reading view: extract
   sentences, PinyinPop hover, per-sentence 🌱 harvest. Under evaluation.)
-- ⬜ later: word-tracking, audio/TTS, exports (see `future-features.html`)
+- ⬜ later: word-tracking, audio/TTS, exports (see `planning/future-features.html`)
 
 ## Gotchas
 

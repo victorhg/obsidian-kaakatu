@@ -3,7 +3,7 @@
 Tracked future work for the Kaakatu Obsidian plugin. Check a box and bump the
 item to the top "Done" section when it ships.
 
-> See `future-features.html` for the full competitive analysis and rationale,
+> See `planning/future-features.html` for the full competitive analysis and rationale,
 > and `PRD.md` / `MEMORY.md` for the product and architecture context.
 
 ## Done

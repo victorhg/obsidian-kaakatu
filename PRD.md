@@ -55,5 +55,5 @@ Instead it composes with the existing Obsidian ecosystem:
 SRS · translation · target-language detection · deep links · AI config · story
 generation · AI grammar · note analysis · (experimental) read-any-note.
 
-**Next:** see `BACKLOG.md` for the backlog and `future-features.html` for the
+**Next:** see `BACKLOG.md` for the backlog and `planning/future-features.html` for the
 full competitive analysis.

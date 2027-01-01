@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaakatu — Mobile Support &amp; On-Device TTS Plan</title>
+<style>
+  :root {
+    --bg:#faf9f6; --surface:#ffffff; --ink:#1f2933; --muted:#5b6470;
+    --line:#e6e2d9; --accent:#2f6b4f; --accent-2:#4a8f6b; --accent-soft:#eaf3ee;
+    --gold:#b98a2e; --gold-soft:#faf3e3; --blue:#2c5f8a; --blue-soft:#eaf1f7;
+    --danger:#b0413e; --danger-soft:#fbeceb;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); line-height:1.6; font-size:16px; }
+  header.hero { background:linear-gradient(160deg,#24483a 0%,#2f6b4f 60%,#3d7a58 100%); color:#f4f7f5; padding:72px 24px 64px; text-align:center; }
+  header.hero .kicker { text-transform:uppercase; letter-spacing:.18em; font-size:12px; font-weight:700; color:#b9d8c6; margin-bottom:14px; }
+  header.hero h1 { font-size:clamp(28px,5vw,44px); line-height:1.15; margin:0 0 16px; font-weight:800; letter-spacing:-.02em; }
+  header.hero p.sub { max-width:760px; margin:0 auto; font-size:18px; color:#dbe8e0; }
+  .hero-badges { margin-top:26px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .hero-badges span { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); border-radius:999px; padding:6px 14px; font-size:13px; font-weight:600; }
+  .wrap { max-width:1060px; margin:0 auto; padding:0 24px; }
+  nav.toc { position:sticky; top:0; z-index:50; background:rgba(250,249,246,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  nav.toc .wrap { display:flex; gap:4px; overflow-x:auto; padding:10px 0; scrollbar-width:thin; }
+  nav.toc a { white-space:nowrap; text-decoration:none; color:var(--muted); font-size:13px; font-weight:600; padding:6px 12px; border-radius:8px; }
+  nav.toc a:hover { background:var(--accent-soft); color:var(--accent); }
+  main { padding:48px 0 96px; }
+  section { margin-bottom:56px; }
+  section > h2 { font-size:26px; letter-spacing:-.01em; margin:0 0 8px; color:#16301f; display:flex; align-items:center; gap:12px; }
+  section > h2 .num { flex:none; width:34px; height:34px; border-radius:10px; background:var(--accent); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:16px; font-weight:800; }
+  section > h2 + p.lead { color:var(--muted); font-size:17px; margin-top:2px; }
+  h3 { font-size:19px; margin:32px 0 10px; color:#1d3a2c; }
+  h4 { font-size:16px; margin:22px 0 8px; }
+  p { margin:0 0 14px; }
+  a { color:var(--accent-2); }
+  ul,ol { margin:0 0 16px; padding-left:22px; }
+  li { margin-bottom:6px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:22px 24px; margin:18px 0; box-shadow:0 1px 2px rgba(20,30,25,.04); }
+  .card h4 { margin-top:0; }
+  table { width:100%; border-collapse:collapse; margin:16px 0 22px; font-size:14px; background:var(--surface); border-radius:12px; overflow:hidden; box-shadow:0 0 0 1px var(--line); }
+  th,td { text-align:left; padding:11px 14px; vertical-align:top; border-bottom:1px solid var(--line); }
+  th { background:#f0ede6; font-weight:700; color:#24313a; font-size:13px; }
+  tr:last-child td { border-bottom:none; }
+  td code, th code { background:#f4f2ec; padding:1px 6px; border-radius:5px; font-family:var(--mono); font-size:12.5px; }
+  code { font-family:var(--mono); font-size:.88em; background:#f4f2ec; padding:1px 6px; border-radius:5px; }
+  pre { background:#1e2520; color:#e8efe9; border-radius:12px; padding:16px 18px; overflow-x:auto; font-family:var(--mono); font-size:13px; line-height:1.5; margin:14px 0 20px; }
+  pre code { background:none; padding:0; }
+  .callout { border-radius:12px; padding:14px 18px; margin:16px 0; font-size:15px; border-left:4px solid; }
+  .callout.info { background:var(--accent-soft); border-color:var(--accent); }
+  .callout.ai { background:var(--blue-soft); border-color:var(--blue); }
+  .callout.warn { background:var(--gold-soft); border-color:var(--gold); }
+  .callout .ttl { font-weight:800; display:block; margin-bottom:4px; }
+  .pill { display:inline-block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; border-radius:6px; padding:2px 8px; }
+  .pill.ok { background:#d9f0e1; color:#1d6b3c; }
+  .pill.part { background:var(--gold-soft); color:#8a6516; }
+  .pill.no { background:var(--danger-soft); color:#a33834; }
+  footer { border-top:1px solid var(--line); padding:28px 0 60px; color:var(--muted); font-size:13.5px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:760px){ .grid2{ grid-template-columns:1fr; } header.hero{ padding:48px 18px 40px; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="kicker">Planning Report</div>
+  <h1>Mobile Support &amp; On-Device TTS</h1>
+  <p class="sub">A plan to ship Kaakatu on mobile (with the video trade-off) and run a small Kokoro-style neural TTS model on-device for the "read me a story" audiobook experience.</p>
+  <div class="hero-badges">
+    <span>📱 Mobile</span>
+    <span>🔊 On-device TTS</span>
+    <span>🧠 Kokoro</span>
+    <span>📖 Audiobook</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#summary">1 · Summary</a>
+    <a href="#mobile">2 · Mobile Support</a>
+    <a href="#mobile-tradeoffs">3 · Mobile Trade-offs</a>
+    <a href="#mobile-phases">4 · Mobile Phases</a>
+    <a href="#ondevice">5 · On-Device TTS</a>
+    <a href="#ondevice-options">6 · TTS Options</a>
+    <a href="#ondevice-arch">7 · Architecture</a>
+    <a href="#roadmap">8 · Combined Roadmap</a>
+    <a href="#risks">9 · Risks</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="summary">
+  <h2><span class="num">1</span>Executive Summary</h2>
+  <p class="lead">Two independent but related goals: open the plugin to mobile, and make audio work offline via a local neural TTS model.</p>
+  <div class="card">
+    <p><strong>Mobile:</strong> the plugin is currently <code>isDesktopOnly: true</code>. The only feature that genuinely cannot run on mobile is the <strong>video pipeline</strong> (YouTube embeds fail in Obsidian's mobile webview — iOS "Error 153" / missing Referer). Everything else — harvest, translation, AI, stories, analysis, reading, TTS, playlists — is already mobile-safe because it's just <code>requestUrl</code> + vault Markdown.</p>
+    <p><strong>On-device TTS:</strong> native Kokoro is a Python/ONNX model and can't run in a webview, but a <strong>WASM port</strong> (ONNX Runtime Web) can run a small neural TTS model entirely on the phone. This powers the "read me a story" audiobook mode without a server.</p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h4>📱 Mobile verdict</h4><p>Feasible with a platform split: gate the video feature, enable the text/AI/audio features.</p></div>
+    <div class="card"><h4>🔊 On-device TTS verdict</h4><p>Feasible via WASM (sherpa-onnx / kokoro-js), with a one-time model download + cache. Needs a PoC to validate phone memory/perf.</p></div>
+  </div>
+</section>
+
+<section id="mobile">
+  <h2><span class="num">2</span>Mobile Support — the plan</h2>
+  <p class="lead">Ship on mobile by gating only what can't work there.</p>
+
+  <h3>2.1 Current blockers</h3>
+  <table>
+    <tr><th>Blocker</th><th>Detail</th><th>Fix</th></tr>
+    <tr><td><code>isDesktopOnly: true</code></td><td>Blocks install on mobile entirely</td><td>Remove it</td></tr>
+    <tr><td>YouTube IFrame API</td><td>Fails in Capacitor webview (no Referer → "Error 153")</td><td>Gate the Studio on mobile; show a "video requires desktop" notice</td></tr>
+    <tr><td><code>getRightLeaf(false)</code></td><td>Desktop sidebar model; mobile uses tabs</td><td>Switch to <code>workspace.getLeaf('tab')</code> / <code>getLeaf(true)</code></td></tr>
+  </table>
+
+  <h3>2.2 What to gate vs. enable</h3>
+  <table>
+    <tr><th>Feature</th><th>Mobile</th><th>Action</th></tr>
+    <tr><td>Video player</td><td><span class="pill no">off</span></td><td>Hide ribbon + command; show Notice on deep-link</td></tr>
+    <tr><td>Text tracking / video shadowing</td><td><span class="pill no">off</span></td><td>Same gate as the player</td></tr>
+    <tr><td>Seed harvesting</td><td><span class="pill ok">on</span></td><td>—</td></tr>
+    <tr><td>Translation / AI / Story / Grammar / Cloze</td><td><span class="pill ok">on</span></td><td>—</td></tr>
+    <tr><td>Analyze note / Read note</td><td><span class="pill ok">on</span></td><td>Fix view opening to <code>getLeaf</code></td></tr>
+    <tr><td>TTS playback / audio-on-cards / playlists</td><td><span class="pill ok">on</span></td><td>—</td></tr>
+    <tr><td>Deep links (<code>obsidian://kaakatu</code>)</td><td><span class="pill part">partial</span></td><td>Video links → notice; note links still open</td></tr>
+  </table>
+</section>
+
+<section id="mobile-tradeoffs">
+  <h2><span class="num">3</span>Mobile Trade-offs (explicit)</h2>
+  <div class="card">
+    <h4>What the user gains</h4>
+    <ul>
+      <li>Full text/AI workflow on the phone: harvest from notes, translate, generate stories, explain grammar, AI cloze, analyze notes, read notes.</li>
+      <li>Audio everywhere: TTS playback, audio-on-cards, the audio playlist — and (from Part 2) on-device TTS.</li>
+      <li>A single codebase; mobile is a superset of desktop except the video player.</li>
+    </ul>
+    <h4>What the user loses on mobile</h4>
+    <ul>
+      <li><strong>No video</strong> — the flagship "watch a YouTube video and follow the transcript" loop. This is the headline trade-off.</li>
+      <li><strong>No background audio</strong> — Obsidian mobile stops audio when the app is backgrounded, so "screen-off audiobook" is limited (works while foregrounded).</li>
+      <li>On-device TTS needs a <strong>one-time model download</strong> (tens–hundreds of MB).</li>
+    </ul>
+    <div class="callout warn"><span class="ttl">Honest framing</span>On mobile, Kaakatu becomes a <em>text + AI + audio</em> language tool, not a <em>video</em> tool. The video feature remains the desktop differentiator.</div>
+  </div>
+</section>
+
+<section id="mobile-phases">
+  <h2><span class="num">4</span>Mobile implementation phases</h2>
+  <table>
+    <tr><th>Phase</th><th>Work</th><th>Risk</th></tr>
+    <tr><td><strong>M1</strong></td><td>Remove <code>isDesktopOnly</code>; add <code>Platform.isMobile</code> checks; hide the Studio ribbon/command on mobile</td><td>Low</td></tr>
+    <tr><td><strong>M2</strong></td><td>Replace <code>getRightLeaf</code> with <code>getLeaf('tab')</code> for Studio + Read views</td><td>Low</td></tr>
+    <tr><td><strong>M3</strong></td><td>Deep-link handler: on mobile, show "video requires desktop" for <code>v=</code> links</td><td>Low</td></tr>
+    <tr><td><strong>M4</strong></td><td>Verify the audio playlist + modal size/font settings on a real phone</td><td>Medium</td></tr>
+  </table>
+  <div class="callout info"><span class="ttl">Note</span>M1–M3 are small, contained changes. The playlist modal already respects width/height/font settings, which is exactly what mobile needs.</div>
+</section>
+
+<section id="ondevice">
+  <h2><span class="num">5</span>On-Device TTS (Kokoro-style)</h2>
+  <p class="lead">Run a small neural TTS model on the phone via WebAssembly, so audio works offline (after a one-time download).</p>
+
+  <h3>5.1 Why "on-device"?</h3>
+  <p>Today the plugin has three TTS providers: <strong>browser</strong> (Web Speech, low quality), <strong>Google</strong> (HTTP, needs network), and <strong>openai-compatible</strong> (Kokoro/OpenAI server, needs a reachable server). None works <em>offline with high quality</em> on mobile. The goal is a fourth provider: <strong>on-device WASM</strong>.</p>
+
+  <h3>5.2 The bridge: ONNX Runtime Web (WASM)</h3>
+  <p>Kokoro is an ONNX model. <strong>ONNX Runtime Web</strong> runs ONNX models in the browser/webview via WebAssembly, with no server. Obsidian's mobile webviews (WKWebView on iOS, Android System WebView) support WASM + Web Audio, so a compiled TTS model can run entirely on-device.</p>
+  <pre><code>Phone webview
+  └─ WASM runtime (onnxruntime-web)
+       └─ TTS model (.onnx + tokens)   ← downloaded once, cached in the vault
+            → PCM audio → Web Audio API → playback</code></pre>
+</section>
+
+<section id="ondevice-options">
+  <h2><span class="num">6</span>On-device TTS options</h2>
+  <table>
+    <tr><th>Option</th><th>Model</th><th>Size (approx)</th><th>Notes</th></tr>
+    <tr><td><strong>Web Speech API</strong> (already have)</td><td>OS voices</td><td>0 (built-in)</td><td>Zero-setup, but quality is the thing you already rejected</td></tr>
+    <tr><td><strong>Google HTTP</strong> (already have)</td><td>Google TTS</td><td>0 (network)</td><td>Free, decent, but requires network + may rate-limit</td></tr>
+    <tr><td><strong>sherpa-onnx</strong> (WASM)</td><td>Kokoro / VITS / Matcha ONNX</td><td>~50–150 MB</td><td>Mature web runtime; downloads model from HF; multi-voice</td></tr>
+    <tr><td><strong>kokoro-js</strong> (WASM)</td><td>Kokoro (transformer.js)</td><td>~80–300 MB</td><td>Kokoro-specific, easiest API; larger download</td></tr>
+    <tr><td><strong>piper</strong> (WASM)</td><td>Piper voices</td><td>~60 MB/voice</td><td>Fast, small, has Chinese voices; separate voices per language</td></tr>
+  </table>
+  <div class="callout ai"><span class="ttl">Recommendation</span><strong>sherpa-onnx</strong> as the runtime (mature, handles model download + caching, supports Kokoro ONNX for Chinese), with <strong>kokoro-js</strong> as the simpler alternative. <strong>piper</strong> is the lightest for a "tiny model" if size matters most.</div>
+</section>
+
+<section id="ondevice-arch">
+  <h2><span class="num">7</span>On-device TTS architecture</h2>
+  <h3>7.1 New TTS provider: <code>local-wasm</code></h3>
+  <ol>
+    <li>Add <code>local-wasm</code> to the TTS provider dropdown (alongside browser / Google / openai-compatible).</li>
+    <li>On first use, download the model (<code>.onnx</code> + tokens) from HuggingFace into <code>.obsidian/plugins/kaakatu/models/</code> (or a vault folder), with a progress Notice.</li>
+    <li>Load the WASM runtime lazily (only when the provider is used).</li>
+    <li>Synthesize → PCM → WAV/MP3 blob → play via <code>Audio()</code> (reuse <code>playBuffer</code>).</li>
+    <li>Cache generated audio like the other providers (size-capped).</li>
+  </ol>
+
+  <h3>7.2 "Read me a story" (audiobook) — build on it</h3>
+  <ol>
+    <li>Command <strong>"Read me this note"</strong> → chunk the active note into sentences/paragraphs.</li>
+    <li>For each chunk, synthesize on-device audio (reuse the listen modal: continuous play, ⏸ pause, ⏭/⏮, 👁 reveal, 🔁 shadow).</li>
+    <li>Pre-generate + cache chunks so a second listen is instant and offline.</li>
+  </ol>
+
+  <h3>7.3 Provider fallback order</h3>
+  <pre><code>local-wasm (offline, if model cached)
+   ↓ fallback
+Google HTTP (network)
+   ↓ fallback
+browser speech (last resort)</code></pre>
+</section>
+
+<section id="roadmap">
+  <h2><span class="num">8</span>Combined Roadmap</h2>
+  <table>
+    <tr><th>#</th><th>Deliverable</th><th>Effort</th></tr>
+    <tr><td>M1–M3</td><td>Enable mobile + gate video + fix view opening</td><td>Small</td></tr>
+    <tr><td>T1</td><td>PoC: run sherpa-onnx (or kokoro-js) TTS in Obsidian's webview on a real phone</td><td>Medium (validate first)</td></tr>
+    <tr><td>T2</td><td>Add <code>local-wasm</code> TTS provider + model download/cache</td><td>Medium</td></tr>
+    <tr><td>T3</td><td>"Read me this note" audiobook player (chunk + play + reveal)</td><td>Medium</td></tr>
+  </table>
+  <div class="callout info"><span class="ttl">Sequencing</span>Do <strong>T1 (PoC)</strong> before committing to T2/T3 — if WASM TTS is too slow or memory-heavy on a phone, fall back to the server-Kokoro model (the openai-compatible provider we already have) instead of on-device.</div>
+</section>
+
+<section id="risks">
+  <h2><span class="num">9</span>Risks &amp; Open Questions</h2>
+  <div class="card">
+    <h4>On-device TTS (the big unknown)</h4>
+    <ul>
+      <li><strong>Memory/perf:</strong> a ~100 MB ONNX model in WASM may be slow or memory-heavy on older phones. Must be validated with a PoC (T1).</li>
+      <li><strong>Model download:</strong> large files over <code>requestUrl</code> may time out; may need <code>fetch</code> with progress + resume.</li>
+      <li><strong>Quality vs. server Kokoro:</strong> smaller/quantized models are lower quality than full Kokoro on a server.</li>
+      <li><strong>Bundling:</strong> the plugin can't ship a 100 MB model in the release; it must download + cache on first run.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>Mobile</h4>
+    <ul>
+      <li>Background audio is unreliable on Obsidian mobile — "screen-off audiobook" won't be reliable.</li>
+      <li>Removing <code>isDesktopOnly</code> means the video feature must be cleanly gated (bad UX if half-broken on mobile).</li>
+      <li>Deep links to videos need a graceful mobile fallback.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Kaakatu — Mobile Support &amp; On-Device TTS Plan.</strong> Prepared from a source-code review of the Kaakatu plugin and research on Obsidian mobile webviews and WASM TTS (ONNX Runtime Web, sherpa-onnx, kokoro-js, piper). The on-device TTS path is a proposal and requires a proof-of-concept on a physical device before full commitment.</p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -7,7 +7,7 @@ Guidelines for AI agents working in this repository.
 An Obsidian community plugin ("Language Garden Studio") that plays YouTube
 videos with a synced transcript and harvests phrases as Spaced Repetition
 flashcards. See `PRD.md` for the product description and
-`obsidian-plugin-plan.html` for the full research/architecture plan.
+`planning/obsidian-plugin-plan.html` for the full research/architecture plan.
 
 ## Git
 
@@ -26,8 +26,16 @@ flashcards. See `PRD.md` for the product description and
 - Update `MEMORY.md` when: architecture changes, a key decision is made, or
   a non-obvious constraint is discovered.
 - Keep it concise and factual — what and why, not prose.
-- Cross-reference `PRD.md` and `obsidian-plugin-plan.html` rather than
+- Cross-reference `PRD.md` and `planning/obsidian-plugin-plan.html` rather than
   duplicating them.
+
+## Planning
+
+- Store future plans, roadmaps, and speculation in `planning/` (e.g. the HTML
+  research/analysis reports: `planning/obsidian-plugin-plan.html`,
+  `planning/future-features.html`, `planning/mobile-and-ondevice-tts.html`).
+- `BACKLOG.md` tracks actionable, prioritized work; `planning/` holds the
+  deeper analysis behind those items.
 
 ## Changes
 
