@@ -24,9 +24,10 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
 
 - **Compose, don't rebuild.** The plugin writes Markdown in
   `obsidian-spaced-repetition`'s native syntax (`::`, `:::`, `?`, `??`,
-  `==cloze==` + `#flashcards` tag). SR owns scheduling/review; we never touch
-  its `<!--SR:...-->` comments. PinyinPop stays a complementary reader; we
-  self-generate pinyin later (P5).
+  `==cloze==` + `#flashcards` tag). SR owns scheduling/review; we never
+  *modify* its `<!--SR:...-->` comments or `sr-*` frontmatter (we only read
+  them for analysis, see `src/srs.ts`). PinyinPop stays a complementary
+  reader; we self-generate pinyin later (P5).
 - **Transcript fetch** (`src/transcript.ts`): InnerTube `youtubei/v1/player`
   POST with ANDROID client fingerprint + matching User-Agent, JSON3 first with
   XML fallback. Free, no API key. Supadata.ai is the planned paid fallback.
@@ -59,7 +60,14 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   in `app.secretStorage` (id `kaakatu-api-key`), never in `data.json`.
 - **Analyze note** (`src/analyze.ts`): offline n-gram vocabulary analysis (no
   pinyin), writes `Lang Review - <Note>.md` under `<notesFolder>/Analysis/`;
-  optionally enriched with AI summary + difficulty.
+  optionally enriched with AI summary + difficulty. Also scans the whole vault
+  for cards repeated across notes (exact + normalized near-duplicates).
+- **SRS analysis** (`src/srs.ts`): reads `obsidian-spaced-repetition`'s
+  scheduling data (note-level `sr-due`/`sr-ease`/`sr-interval` frontmatter and
+  per-card `<!--SR:!...-->` comments, both SM-2 and FSRS forms) and writes an
+  `SRS Report.md` surfacing burnout signals: overdue load, leeches (FSRS
+  lapses ≥ 8), ease-hell cards (ease < 160), never-reviewed cards, per-note
+  breakdown. Command: "Analyze spaced repetition data".
 - **TTS** (`src/tts.ts`): browser speech (default) / Google / OpenAI-compatible
   providers, mirroring SR's `ttsProvider`/`ttsVoice`/`ttsBaseUrl`/`ttsApiKey`/
   `ttsModel` config. Browser speech produces no file (can't be embedded on cards).

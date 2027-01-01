@@ -33,6 +33,13 @@ item to the top "Done" section when it ships.
       Vocabulary / About) with current-value summaries + AI warning indicator
 - [x] Save transcript to note — Studio button writes a timestamped `## Transcript`
       section at the end of the video's seed note
+- [x] Analyze note — cross-note duplicate detection (exact + normalized
+      near-duplicates across the whole vault)
+- [x] Analyze spaced repetition data — SRS report (overdue load, leeches,
+      ease-hell cards, never-reviewed cards, per-note breakdown)
+
+> See `research/having-too-many-flashcards-will-reach-a-burnout-stage-of-the-having-a-few-thousands-cards.md`
+> for the burnout/reduction research behind these analysis features.
 
 ---
 
