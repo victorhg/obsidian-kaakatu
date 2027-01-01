@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multilingual Vocabulary Pane for Obsidian — Research &amp; Implementation Plan</title>
+<style>
+  :root {
+    --bg: #f7f5f2;
+    --card: #ffffff;
+    --ink: #1c1b1a;
+    --ink-soft: #4a4744;
+    --muted: #7a746d;
+    --accent: #0b6e4f;
+    --accent-soft: #e3f0ea;
+    --border: #e5e1dc;
+    --code-bg: #f1ede8;
+    --code-ink: #b0273a;
+    --block-bg: #211f1e;
+    --block-ink: #e8e4df;
+    --warn-bg: #fbf1dc;
+    --warn-border: #e6c98a;
+    --info-bg: #eaf2f7;
+    --info-border: #b7d3e4;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.65;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 48px 28px 96px; }
+  header.hero {
+    background: linear-gradient(135deg, #0b6e4f 0%, #14555c 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 44px 44px 38px;
+    margin-bottom: 32px;
+    box-shadow: 0 12px 40px rgba(11, 110, 79, 0.18);
+  }
+  header.hero h1 {
+    margin: 0 0 12px;
+    font-size: 2.1rem;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: 750;
+  }
+  header.hero .subtitle {
+    font-size: 1.02rem;
+    color: #d7ebe1;
+    margin: 0 0 16px;
+    max-width: 62ch;
+  }
+  header.hero .meta {
+    font-size: 0.85rem;
+    color: #b7dccb;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .toc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 26px;
+    margin-bottom: 36px;
+  }
+  .toc h2 {
+    margin: 0 0 10px;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .toc ol { margin: 0; padding-left: 1.3em; columns: 2; column-gap: 40px; }
+  .toc li { margin: 4px 0; break-inside: avoid; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  main { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 44px 48px 52px; }
+  h2 {
+    font-size: 1.5rem;
+    margin: 2.2em 0 0.6em;
+    letter-spacing: -0.01em;
+    padding-bottom: 0.3em;
+    border-bottom: 2px solid var(--accent-soft);
+  }
+  h2:first-child { margin-top: 0; }
+  h3 {
+    font-size: 1.18rem;
+    margin: 1.8em 0 0.5em;
+    color: #14555c;
+  }
+  h4 { font-size: 1.02rem; margin: 1.5em 0 0.4em; color: var(--ink); }
+  p { margin: 0.8em 0; }
+  a { color: var(--accent); }
+  strong { font-weight: 650; }
+  code {
+    font-family: "SFMono-Regular", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    background: var(--code-bg);
+    padding: 0.15em 0.4em;
+    border-radius: 5px;
+    color: var(--code-ink);
+  }
+  pre {
+    background: var(--block-bg);
+    color: var(--block-ink);
+    padding: 18px 20px;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    margin: 1.1em 0;
+  }
+  pre code {
+    background: none;
+    color: var(--block-ink);
+    padding: 0;
+    border-radius: 0;
+  }
+  pre .cm { color: #8a847c; }
+  pre .kw { color: #e0a458; }
+  pre .st { color: #8fd6b8; }
+  pre .ty { color: #86b7e8; }
+  pre.ascii { background: #faf8f5; color: #2c2a28; border: 1px solid var(--border); font-size: 0.82rem; line-height: 1.45; }
+  pre.ascii code { color: #2c2a28; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.2em 0;
+    font-size: 0.94rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--accent-soft);
+    color: #0b4a36;
+    font-weight: 650;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  tbody tr:nth-child(even) { background: #faf8f5; }
+  blockquote {
+    margin: 1.2em 0;
+    padding: 14px 20px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 8px 8px 0;
+    color: #173c2c;
+  }
+  .callout {
+    margin: 1.3em 0;
+    padding: 16px 20px;
+    border-radius: 10px;
+    border: 1px solid;
+  }
+  .callout.verdict { background: var(--accent-soft); border-color: #b8d9c9; }
+  .callout.verdict .label { color: #0b6e4f; }
+  .callout.warn { background: var(--warn-bg); border-color: var(--warn-border); }
+  .callout.info { background: var(--info-bg); border-color: var(--info-border); }
+  .callout .label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 4px;
+  }
+  sup.cite a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 0 1px;
+  }
+  sup.cite a:hover { text-decoration: underline; }
+  ol.refs {
+    padding-left: 0;
+    list-style: none;
+    counter-reset: ref;
+  }
+  ol.refs li {
+    counter-increment: ref;
+    position: relative;
+    padding-left: 2.4em;
+    margin: 0.9em 0;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+  }
+  ol.refs li::before {
+    content: counter(ref);
+    position: absolute;
+    left: 0;
+    top: 0.05em;
+    width: 1.7em;
+    height: 1.7em;
+    background: var(--accent-soft);
+    color: #0b4a36;
+    font-weight: 700;
+    font-size: 0.8rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  ol.refs li:target { background: var(--warn-bg); border-radius: 8px; padding-left: 2.4em; padding-top: 2px; padding-bottom: 2px; }
+  ol.refs a { color: var(--accent); }
+  .backlink { text-decoration: none; color: var(--muted); font-size: 0.85em; }
+  .cred { font-size: 0.82rem; color: var(--muted); }
+  ul, ol { padding-left: 1.5em; }
+  li { margin: 0.35em 0; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 2.5em 0; }
+  @media (max-width: 640px) {
+    .wrap { padding: 20px 14px 60px; }
+    main { padding: 28px 20px; }
+    header.hero { padding: 30px 24px; }
+    header.hero h1 { font-size: 1.6rem; }
+    .toc ol { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <h1>Multilingual Vocabulary Pane for Obsidian</h1>
+    <p class="subtitle">
+      <strong>Research &amp; implementation plan</strong> — a sidebar vocabulary/dictionary pane so you never leave Obsidian to look up a word.
+      Chinese-first: search by <strong>pinyin</strong> or <strong>hanzi</strong> and get full dictionary information, powered by a public dictionary.
+    </p>
+    <div class="meta">Access date: 2027-01-01</div>
+  </header>
+
+  <nav class="toc">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#concepts">Key Concepts</a></li>
+      <li><a href="#findings">Findings</a></li>
+      <li><a href="#references">References</a></li>
+      <li><a href="#directions">Directions</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <h2 id="overview">Overview</h2>
+
+    <p>The goal: add a <strong>vocabulary pane</strong> to the Kaakatu plugin — a right-sidebar view with a search box where you type a word (in any language) and get a dictionary entry (pronunciation, part of speech, senses, examples). For Chinese specifically, the search box must accept <strong>pinyin</strong> (<code>ni3hao3</code>, <code>nihao</code>, or <code>nǐ hǎo</code>) <em>or</em> <strong>hanzi</strong> (<code>你好</code>) and return the same entry.</p>
+
+    <div class="callout verdict">
+      <span class="label">Verdict</span>
+      <p style="margin:0"><strong>Yes, this is very tractable, and the Chinese half is almost free.</strong> A free, open, downloadable Chinese→English dictionary (CC-CEDICT, 125k+ entries, CC BY-SA) already encodes hanzi + pinyin + English gloss in a machine-parseable format, and MDBG's web dictionary proves that pinyin search is a solved problem (<code>ni3hao3</code> → <code>nihao</code> → 你好) <sup class="cite"><a href="#ref1">1</a></sup><sup class="cite"><a href="#ref2">2</a></sup>. Kaakatu already ships <code>pinyin-pro</code> (a dependency) for pinyin generation/conversion, which covers the normalization needed for tone-mark ↔ tone-number matching <sup class="cite"><a href="#ref7">7</a></sup>. The multilingual half reuses the same <em>provider abstraction</em> pattern already proven by three existing Obsidian dictionary plugins <sup class="cite"><a href="#ref4">4</a></sup><sup class="cite"><a href="#ref5">5</a></sup><sup class="cite"><a href="#ref9">9</a></sup>.</p>
+    </div>
+
+    <h2 id="concepts">Key Concepts</h2>
+
+    <table>
+      <thead>
+        <tr><th>Concept</th><th>Definition</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>CC-CEDICT</strong></td>
+          <td>The de-facto open Chinese→English dictionary (continuation of CEDICT, modelled on Jim Breen's EDICT). ~125,714 entries, one per line: <code>Traditional Simplified [pin1 yin1] /gloss/gloss/</code> <sup class="cite"><a href="#ref1">1</a></sup><sup class="cite"><a href="#ref3">3</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>CC-CEDICT line format</strong></td>
+          <td><code>Traditional Simplified [tone-numbered pinyin] /sense1; sense2/sense3/</code>. Tone <code>5</code> = neutral tone; <code>ü</code> written as <code>u:</code> (e.g. <code>nu:3 ren2</code>); <code>Taiwan pr.</code> notes; <code>CL:</code> classifiers; <code>|</code> cross-references <sup class="cite"><a href="#ref3">3</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>Pinyin normalization</strong></td>
+          <td>Canonicalizing pinyin input for lookup: strip tone marks, convert tone numbers ↔ marks, map <code>ü</code>↔<code>v</code>↔<code>u:</code>, remove spaces. E.g. <code>nǐ hǎo</code> → <code>ni3 hao3</code> → <code>nihao</code> <sup class="cite"><a href="#ref2">2</a></sup><sup class="cite"><a href="#ref7">7</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong><code>DefinitionProvider</code></strong></td>
+          <td>The interface pattern from <code>obsidian-dictionary</code>: each dictionary source implements <code>{ name, query(word): Promise&lt;Result&gt; }</code>, letting sources be mixed, ordered, and toggled in settings <sup class="cite"><a href="#ref4">4</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>Sidebar <code>ItemView</code></strong></td>
+          <td>An Obsidian right-sidebar pane registered via <code>registerView()</code>, the standard container for a dictionary/lookup UI <sup class="cite"><a href="#ref4">4</a></sup><sup class="cite"><a href="#ref5">5</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>Hybrid lookup</strong></td>
+          <td>Offline-first search over a bundled/downloaded dictionary, falling back to an online API/AI when the local source misses.</td>
+        </tr>
+        <tr>
+          <td><strong>Pinyin search</strong></td>
+          <td>Reverse lookup: user types pinyin → match against the <code>[pin yin]</code> field of CC-CEDICT entries (rather than converting pinyin <em>to</em> hanzi, which is ambiguous).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="findings">Findings</h2>
+
+    <h3>1. Public dictionary sources — what can power the pane</h3>
+
+    <p><strong>Chinese (the hard case, and the good news):</strong></p>
+
+    <ul>
+      <li><strong>CC-CEDICT</strong> is the canonical free source: downloadable, ~125k entries, covers simplified + traditional + pinyin + English gloss, licensed <strong>CC BY-SA 4.0</strong> (attribution + share-alike) <sup class="cite"><a href="#ref1">1</a></sup><sup class="cite"><a href="#ref3">3</a></sup>. It is the dictionary behind Pleco, MDBG, Hanping, and the CCI plugin audited earlier <sup class="cite"><a href="#ref1">1</a></sup>.</li>
+      <li><strong>MDBG</strong> (mdbg.net) is the reference <em>web interface</em> over CC-CEDICT. It is not an official JSON API, but it demonstrates the exact search semantics to replicate: <strong>"Pinyin words should be entered without spaces, either with or without tone numbers: <code>ni3hao3</code> or <code>nihao</code>. The character <code>ü</code> can be entered as <code>v</code>."</strong> It also supports prefix scoping (<code>p:</code> = pinyin, <code>c:</code> = Chinese, <code>e:</code> = English) and <code>*</code> wildcards <sup class="cite"><a href="#ref2">2</a></sup>.</li>
+      <li><strong>Youdao</strong> (有道) is the Chinese↔English API used by <code>obsidian-language-learner</code>, but it has no officially documented public API — integration means calling/parsing its web endpoint (fragile, ToS-gray) <sup class="cite"><a href="#ref6">6</a></sup>. Use only as an optional enhancement, not the foundation.</li>
+    </ul>
+
+    <p><strong>Multilingual (the easy case):</strong></p>
+
+    <ul>
+      <li><strong>Free Dictionary API</strong> (<code>dictionaryapi.dev</code>) — free, no key, returns phonetics + audio + POS + senses + examples + synonyms/antonyms. Covers many languages via code prefix (<code>/entries/en/hello</code>) but <strong>not Chinese</strong> <sup class="cite"><a href="#ref8">8</a></sup>.</li>
+      <li><strong>Wiktionary</strong> — language-agnostic, covers Chinese too; the "Wiktionary Sidebar" plugin queries native editions per language <sup class="cite"><a href="#ref9">9</a></sup>. Heavier to parse than CC-CEDICT but the universal fallback.</li>
+      <li><strong>Jisho</strong> (Japanese), <strong>altervista / openThesaurus / Systran</strong> (European) — the provider list already wired in <code>obsidian-dictionary</code> <sup class="cite"><a href="#ref4">4</a></sup>.</li>
+    </ul>
+
+    <div class="callout info">
+      <span class="label">Conclusion</span>
+      <p style="margin:0">Chinese should be served <strong>offline from CC-CEDICT</strong> (fast, free, no network, full pinyin); other languages from one or two free online APIs (Free Dictionary API + Wiktionary) with an AI fallback (Kaakatu already has <code>src/ai.ts</code>).</p>
+    </div>
+
+    <h3>2. Pinyin search — the technical recipe</h3>
+
+    <p>Pinyin→entry lookup is a <strong>normalization + substring match against the pinyin field</strong>, not a hanzi-conversion problem (pinyin is ambiguous; a single pinyin maps to many characters). The concrete steps:</p>
+
+    <ol>
+      <li><strong>Normalize the query</strong> to tone-numbered, space-joined form. <code>pinyin-pro</code>'s <code>convert()</code> does exactly this and is already a Kaakatu dependency: <code>convert("pīn yīn", { format: "symbolToNum" })</code> → <code>"pin1 yin1"</code>, and <code>{ format: "toneNone" }</code> → <code>"pin yin"</code>; it also handles <code>ü</code> and erhua <sup class="cite"><a href="#ref7">7</a></sup>.</li>
+      <li><strong>Normalize each CC-CEDICT pinyin field</strong> the same way at index time (the dictionary stores <code>u:</code> for <code>ü</code> and tone <code>5</code> for neutral) <sup class="cite"><a href="#ref3">3</a></sup>.</li>
+      <li><strong>Match</strong> with a two-tier strategy mirroring MDBG: exact tone match first (<code>ni3hao3</code>), then tone-ignored match (<code>nihao</code>), then substring/prefix and initial-letters. <code>pinyin-pro</code>'s <code>match()</code> already supports full-pinyin, initial-letter, and mixed matching (<code>match("中文拼音", "zwp")</code>) <sup class="cite"><a href="#ref2">2</a></sup><sup class="cite"><a href="#ref7">7</a></sup>.</li>
+      <li><strong>Build the index once</strong> (parse the CC-CEDICT <code>.txt.gz</code>, produce a compact JSON with normalized-pinyin keys) — the plugin ships a tiny seed and downloads/indexes the full file on demand (the same pattern <code>obsidian-dictionary</code> and CCI use for their ~35 MB offline dictionaries) <sup class="cite"><a href="#ref4">4</a></sup>.</li>
+    </ol>
+
+    <h3>3. How existing Obsidian plugins architect this</h3>
+
+    <p>Three prior-art patterns, all converging on the same shape:</p>
+
+    <table>
+      <thead>
+        <tr><th>Plugin</th><th>Approach</th><th>Reusable idea</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>obsidian-dictionary</strong> (phibr0)</td>
+          <td>Sidebar <code>ItemView</code> + a <code>DefinitionProvider</code>/<code>SynonymProvider</code> interface; 8+ API integrations; <strong>experimental offline English &amp; Chinese (~35 MB, downloaded on first use)</strong>; frontmatter <code>lang</code> key; note template with <code>{{word}}</code>/<code>{{meanings}}</code> variables <sup class="cite"><a href="#ref4">4</a></sup>.</td>
+          <td>The provider abstraction + offline-download pattern + note-template variables.</td>
+        </tr>
+        <tr>
+          <td><strong>obsidian-multilingual-dictionary</strong> (mambucodev)</td>
+          <td>10 languages, <strong>fully offline</strong>, downloaded once, synonym popover + sidebar pane <sup class="cite"><a href="#ref5">5</a></sup>.</td>
+          <td>Offline-first UX; "download only the languages you need."</td>
+        </tr>
+        <tr>
+          <td><strong>obsidian-language-learner</strong> (dashell7)</td>
+          <td>Sidebar <code>SearchPanel</code> + <code>PopupSearch</code> + <code>LearnPanel</code> views; providers = Youdao / Cambridge / Google / AI; IndexedDB local store + JSON export; word status (New/Familiar/Known/Learned/Ignore) <sup class="cite"><a href="#ref6">6</a></sup>.</td>
+          <td>The full "lookup + save + status" vocabulary-pane loop.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>The consistent lesson: <strong>a sidebar <code>ItemView</code> with a pluggable provider list is the right shape, and offline dictionary download is already a proven pattern in this exact ecosystem</strong> <sup class="cite"><a href="#ref4">4</a></sup><sup class="cite"><a href="#ref5">5</a></sup>.</p>
+
+    <h3>4. Recommended architecture for Kaakatu</h3>
+
+    <p>A new <strong>"Vocabulary" sidebar view</strong> (<code>src/vocab.ts</code>, an Obsidian <code>ItemView</code> registered alongside the existing Sentence Mining view), built as a thin shell over a provider abstraction:</p>
+
+<pre class="ascii"><code>┌─────────────────────────────────────────────┐
+│  [ search box: "nǐ hǎo" / "ni3hao3" / "你好"] │
+├─────────────────────────────────────────────┤
+│  result: hanzi · pinyin · POS · senses      │
+│  [▶ read it to me]  [🌱 harvest as flashcard] │
+├─────────────────────────────────────────────┤
+│  provider order: CC-CEDICT → AI → Wiktionary │
+└─────────────────────────────────────────────┘</code></pre>
+
+<pre><code><span class="kw">interface</span> <span class="ty">DictionaryProvider</span> {
+  id: <span class="ty">string</span>;                    <span class="cm">// 'cccedict' | 'freeDictApi' | 'wiktionary' | 'ai' | 'youdao'</span>
+  label: <span class="ty">string</span>;
+  supports(lang: <span class="ty">string</span>): <span class="ty">boolean</span>;
+  lookup(query: <span class="ty">string</span>, lang: <span class="ty">string</span>): <span class="ty">Promise</span>&lt;<span class="ty">Entry</span>[]&gt;;
+}
+
+<span class="kw">interface</span> <span class="ty">Entry</span> {
+  headword: <span class="ty">string</span>;              <span class="cm">// 你好</span>
+  surface?: <span class="ty">string</span>;              <span class="cm">// traditional form</span>
+  reading: <span class="ty">string</span>;               <span class="cm">// ni3 hao3  (normalized + display form)</span>
+  definitions: <span class="ty">string</span>[];         <span class="cm">// /hello/hi/</span>
+  pos?: <span class="ty">string</span>;
+  source: <span class="ty">string</span>;                <span class="cm">// provenance for attribution</span>
+}</code></pre>
+
+    <p><strong>Provider plan (mapped to Kaakatu's existing pieces):</strong></p>
+
+    <table>
+      <thead>
+        <tr><th>Provider</th><th>Chinese</th><th>Multilingual</th><th>Source of truth</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>CC-CEDICT (offline)</strong></td><td>✅ primary</td><td>—</td><td>parsed <code>.txt.gz</code> → local JSON index <sup class="cite"><a href="#ref1">1</a></sup></td></tr>
+        <tr><td><strong>Free Dictionary API</strong></td><td>—</td><td>✅ primary</td><td><code>dictionaryapi.dev</code> <sup class="cite"><a href="#ref8">8</a></sup></td></tr>
+        <tr><td><strong>Wiktionary</strong></td><td>✅ fallback</td><td>✅ fallback</td><td>REST per-edition <sup class="cite"><a href="#ref9">9</a></sup></td></tr>
+        <tr><td><strong>AI</strong> (<code>src/ai.ts</code>)</td><td>✅ fallback</td><td>✅ fallback</td><td>existing <code>chatCompletion</code> <sup class="cite"><a href="#ref6">6</a></sup></td></tr>
+      </tbody>
+    </table>
+
+    <p><strong>Reuses already in the codebase:</strong></p>
+
+    <ul>
+      <li><code>pinyin-pro</code> (dependency) → query normalization + display pinyin + <code>match()</code> for pinyin search <sup class="cite"><a href="#ref7">7</a></sup>.</li>
+      <li><code>src/tts.ts</code> → a "▶ read it to me" button that speaks the headword via the configured TTS provider.</li>
+      <li><code>src/cards.ts</code> → a "🌱 harvest" button that writes the looked-up word as a flashcard (closing the loop from lookup → study).</li>
+      <li><code>src/ai.ts</code> → AI fallback + AI-enriched entries (root/affix, examples, synonyms — the language-learner "深度释义" feature) <sup class="cite"><a href="#ref6">6</a></sup>.</li>
+      <li><code>src/settings.ts</code> → declarative settings for provider order, default language, offline-dictionary download, note template.</li>
+    </ul>
+
+    <h3>5. Trade-offs, risks, and scope</h3>
+
+    <table>
+      <thead>
+        <tr><th>Risk</th><th>Severity</th><th>Mitigation</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>CC-CEDICT is CC BY-SA</strong> (share-alike)</td>
+          <td>Medium</td>
+          <td>Ship only a tiny seed; let the user download the full file on demand (the proven pattern <sup class="cite"><a href="#ref4">4</a></sup>); include attribution in the About page. Redistribution of a derived index may require sharing changes under BY-SA — document this.</td>
+        </tr>
+        <tr>
+          <td><strong>Dictionary size (~35 MB, 125k entries)</strong></td>
+          <td>Medium</td>
+          <td>Download on first use, parse lazily, store a compact normalized JSON in the plugin data blob or an indexed local file.</td>
+        </tr>
+        <tr>
+          <td><strong>Pinyin ambiguity</strong> (one pinyin → many hanzi)</td>
+          <td>Low</td>
+          <td>Return <em>all</em> matching entries ranked by frequency (it's a lookup, not an IME). Exact-tone matches first, then tone-less.</td>
+        </tr>
+        <tr>
+          <td><strong>Youdao / Cambridge have no public API</strong></td>
+          <td>Medium</td>
+          <td>Make them optional community providers; don't depend on them. The offline CC-CEDICT path is the reliable foundation <sup class="cite"><a href="#ref6">6</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>No Node on mobile; CORS</strong></td>
+          <td>Medium</td>
+          <td>Pure-JS parsing + <code>requestUrl</code> (Obsidian's CORS-bypassing fetch). <code>pinyin-pro</code> is web-compatible <sup class="cite"><a href="#ref7">7</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>Scope creep toward a full LingQ reader</strong></td>
+          <td>High</td>
+          <td>v1 is <strong>lookup-only</strong> (search → entry → read/harvest). Word-status tracking + reading-mode highlighting stay separate backlog items.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p><strong>Feasibility: high.</strong> The Chinese core is a weekend-sized task given CC-CEDICT + pinyin-pro; the multilingual layer is a provider adapter.</p>
+
+    <h2 id="references">References</h2>
+
+    <ol class="refs">
+      <li id="ref1"><em>CC-CEDICT</em> — open Chinese↔English dictionary, CC BY-SA 4.0, 125,714 entries, downloadable <code>.txt.gz</code>. <a href="https://cc-cedict.org/wiki/">cc-cedict.org/wiki/</a> and <a href="https://www.mdbg.net/chinese/dictionary?page=cedict">mdbg.net (CC-CEDICT download)</a> — <span class="cred"><strong>High</strong> (primary source). Accessed 2027-01-01.</span> <a class="backlink" href="#overview" title="Back to text">↩</a></li>
+
+      <li id="ref2"><em>MDBG Chinese-English Dictionary</em> — reference web interface over CC-CEDICT; documents pinyin search semantics (<code>ni3hao3</code>/<code>nihao</code>, <code>ü</code>→<code>v</code>, <code>p:</code>/<code>c:</code>/<code>e:</code> prefixes, <code>*</code> wildcards). <a href="https://www.mdbg.net/chinese/dictionary">mdbg.net/chinese/dictionary</a> — <span class="cred"><strong>High</strong> (primary source). Accessed 2027-01-01.</span> <a class="backlink" href="#concepts" title="Back to text">↩</a></li>
+
+      <li id="ref3"><em>CC-CEDICT V1 Syntax</em> (wiki) — line format <code>Trad Simp [pin1 yin1] /glosses/</code>, tone 5 neutral, <code>u:</code> for <code>ü</code>, Taiwan pr., CL classifiers. <a href="https://cc-cedict.org/wiki/format:syntax">cc-cedict.org/wiki/format:syntax</a> — <span class="cred"><strong>High</strong> (primary source). Accessed 2027-01-01.</span> <a class="backlink" href="#concepts" title="Back to text">↩</a></li>
+
+      <li id="ref4"><em>phibr0/obsidian-dictionary</em> — sidebar dictionary <code>ItemView</code>, <code>DefinitionProvider</code>/<code>SynonymProvider</code> abstraction, 8 API integrations, experimental offline English/Chinese (~35 MB), note-template variables. <a href="https://github.com/phibr0/obsidian-dictionary">github.com/phibr0/obsidian-dictionary</a> — <span class="cred"><strong>High</strong> (primary source, cloned &amp; audited). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref5"><em>mambucodev/obsidian-multilingual-dictionary</em> — 10-language fully-offline dictionary, per-language download, sidebar pane + synonym popover. <a href="https://github.com/mambucodev/obsidian-multilingual-dictionary">github.com/mambucodev/obsidian-multilingual-dictionary</a> — <span class="cred"><strong>High</strong> (primary source). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref6"><em>dashell7/obsidian-language-learner</em> — sidebar Search/Learn panels, providers (Youdao/Cambridge/Google/AI), word status + IndexedDB. <a href="https://github.com/dashell7/obsidian-language-learner">github.com/dashell7/obsidian-language-learner</a> — <span class="cred"><strong>High</strong> (primary source, cloned &amp; audited). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref7"><em>zh-lx/pinyin-pro</em> — JS pinyin library (MIT, web-compatible): <code>convert()</code> (num↔symbol↔toneNone), <code>match()</code> (full/initial pinyin), <code>segment()</code>. Already a Kaakatu dependency. <a href="https://github.com/zh-lx/pinyin-pro">github.com/zh-lx/pinyin-pro</a> — <span class="cred"><strong>High</strong> (primary source, cloned &amp; audited). Accessed 2027-01-01.</span> <a class="backlink" href="#concepts" title="Back to text">↩</a></li>
+
+      <li id="ref8"><em>Free Dictionary API</em> (<code>dictionaryapi.dev</code>) — free, no-key multilingual dictionary (phonetics + audio + POS + senses + synonyms/antonyms); no Chinese. <a href="https://dictionaryapi.dev/">dictionaryapi.dev/</a> — <span class="cred"><strong>High</strong> (primary source). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref9"><em>Wiktionary Sidebar — Obsidian Plugin</em> — right-click selection lookup into native Wiktionary editions (de/en/fr/it/sv/nl/es). <a href="https://community.obsidian.md/plugins/wiktionary-sidebar">community.obsidian.md/plugins/wiktionary-sidebar</a> — <span class="cred"><strong>Medium/High</strong> (official Obsidian directory). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+    </ol>
+
+    <h2 id="directions">Directions</h2>
+
+    <p><strong>Open questions to resolve before building:</strong></p>
+
+    <ol>
+      <li><strong>License posture on the CC-CEDICT index.</strong> Shipping a pre-built normalized JSON derived from CC-CEDICT arguably triggers BY-SA share-alike. Decide between (a) ship a tiny seed + download-and-index at runtime (cleanest, matches <code>obsidian-dictionary</code>/CCI precedent), or (b) ship the full index under the same CC BY-SA license with attribution.</li>
+      <li><strong>Index format &amp; size.</strong> CC-CEDICT is ~35 MB raw. Decide the compact form (split by initial letter, JSON records with normalized-pinyin keys) and where it lives (plugin data blob vs. a vault file the user controls).</li>
+      <li><strong>How much pinyin→hanzi ranking.</strong> One pinyin maps to many words; confirm whether frequency ranking (from a word-frequency list) is wanted for v1, or whether returning all matches alphabetically is acceptable.</li>
+      <li><strong>Chinese↔other direction.</strong> Confirm the pane is lookup <em>from</em> the target language (Chinese → English gloss) only, or also English → Chinese (CC-CEDICT supports <code>e:</code> reverse search too <sup class="cite"><a href="#ref2">2</a></sup>).</li>
+    </ol>
+
+    <p><strong>Recommended next steps (v1 scope):</strong></p>
+
+    <ol>
+      <li><strong>Spike the CC-CEDICT indexer</strong> — parse the <code>.txt.gz</code> into a normalized JSON (headword, surface, reading, definitions), build a pinyin-normalized lookup key. Success: <code>nǐ hǎo</code>, <code>ni3hao3</code>, <code>nihao</code>, and <code>你好</code> all resolve to the same entry, fully offline.</li>
+      <li><strong>Build the <code>VocabularyView</code> sidebar</strong> (<code>ItemView</code> + search box + result renderer) with a <code>DictionaryProvider</code> interface; wire CC-CEDICT as the first provider.</li>
+      <li><strong>Add the Free Dictionary API + AI providers</strong> for the multilingual layer, reusing <code>src/ai.ts</code>.</li>
+      <li><strong>Add "▶ read it to me" and "🌱 harvest" actions</strong> to the entry, reusing <code>src/tts.ts</code> and <code>src/cards.ts</code> so a lookup can become a flashcard in one tap.</li>
+      <li><strong>Land the settings</strong> (provider order, default language, dictionary download, note template) and update <code>BACKLOG.md</code> + <code>MEMORY.md</code>.</li>
+    </ol>
+  </main>
+
+</div>
+</body>
+</html>

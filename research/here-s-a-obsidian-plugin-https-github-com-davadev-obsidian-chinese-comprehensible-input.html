@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Language-Agnostic Comprehensible Input for Obsidian — Research &amp; Architecture Plan</title>
+<style>
+  :root {
+    --bg: #f7f5f2;
+    --card: #ffffff;
+    --ink: #1c1b1a;
+    --ink-soft: #4a4744;
+    --muted: #7a746d;
+    --accent: #0b6e4f;
+    --accent-soft: #e3f0ea;
+    --border: #e5e1dc;
+    --code-bg: #f1ede8;
+    --code-ink: #b0273a;
+    --block-bg: #211f1e;
+    --block-ink: #e8e4df;
+    --block-accent: #8fd6b8;
+    --warn-bg: #fbf1dc;
+    --warn-border: #e6c98a;
+    --info-bg: #eaf2f7;
+    --info-border: #b7d3e4;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.65;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 48px 28px 96px; }
+  header.hero {
+    background: linear-gradient(135deg, #0b6e4f 0%, #14555c 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 44px 44px 38px;
+    margin-bottom: 32px;
+    box-shadow: 0 12px 40px rgba(11, 110, 79, 0.18);
+  }
+  header.hero h1 {
+    margin: 0 0 12px;
+    font-size: 2.1rem;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: 750;
+  }
+  header.hero .subtitle {
+    font-size: 1.02rem;
+    color: #d7ebe1;
+    margin: 0 0 16px;
+    max-width: 62ch;
+  }
+  header.hero .subtitle a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+  header.hero .meta {
+    font-size: 0.85rem;
+    color: #b7dccb;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .toc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 26px;
+    margin-bottom: 36px;
+  }
+  .toc h2 {
+    margin: 0 0 10px;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .toc ol { margin: 0; padding-left: 1.3em; columns: 2; column-gap: 40px; }
+  .toc li { margin: 4px 0; break-inside: avoid; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  main { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 44px 48px 52px; }
+  h2 {
+    font-size: 1.5rem;
+    margin: 2.2em 0 0.6em;
+    letter-spacing: -0.01em;
+    padding-bottom: 0.3em;
+    border-bottom: 2px solid var(--accent-soft);
+  }
+  h2:first-child { margin-top: 0; }
+  h3 {
+    font-size: 1.18rem;
+    margin: 1.8em 0 0.5em;
+    color: #14555c;
+  }
+  h4 { font-size: 1.02rem; margin: 1.5em 0 0.4em; color: var(--ink); }
+  p { margin: 0.8em 0; }
+  a { color: var(--accent); }
+  strong { font-weight: 650; }
+  code {
+    font-family: "SFMono-Regular", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    background: var(--code-bg);
+    padding: 0.15em 0.4em;
+    border-radius: 5px;
+    color: var(--code-ink);
+  }
+  pre {
+    background: var(--block-bg);
+    color: var(--block-ink);
+    padding: 18px 20px;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    margin: 1.1em 0;
+  }
+  pre code {
+    background: none;
+    color: var(--block-ink);
+    padding: 0;
+    border-radius: 0;
+  }
+  pre .cm { color: #8a847c; }
+  pre .kw { color: #e0a458; }
+  pre .st { color: #8fd6b8; }
+  pre .ty { color: #86b7e8; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.2em 0;
+    font-size: 0.94rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--accent-soft);
+    color: #0b4a36;
+    font-weight: 650;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  tbody tr:nth-child(even) { background: #faf8f5; }
+  blockquote {
+    margin: 1.2em 0;
+    padding: 14px 20px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 8px 8px 0;
+    color: #173c2c;
+  }
+  .callout {
+    margin: 1.3em 0;
+    padding: 16px 20px;
+    border-radius: 10px;
+    border: 1px solid;
+  }
+  .callout.verdict { background: var(--accent-soft); border-color: #b8d9c9; }
+  .callout.verdict .label { color: #0b6e4f; }
+  .callout.warn { background: var(--warn-bg); border-color: var(--warn-border); }
+  .callout.info { background: var(--info-bg); border-color: var(--info-border); }
+  .callout .label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 4px;
+  }
+  sup.cite a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 0 1px;
+  }
+  sup.cite a:hover { text-decoration: underline; }
+  ol.refs {
+    padding-left: 0;
+    list-style: none;
+    counter-reset: ref;
+  }
+  ol.refs li {
+    counter-increment: ref;
+    position: relative;
+    padding-left: 2.4em;
+    margin: 0.9em 0;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+  }
+  ol.refs li::before {
+    content: counter(ref);
+    position: absolute;
+    left: 0;
+    top: 0.05em;
+    width: 1.7em;
+    height: 1.7em;
+    background: var(--accent-soft);
+    color: #0b4a36;
+    font-weight: 700;
+    font-size: 0.8rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  ol.refs li:target { background: var(--warn-bg); border-radius: 8px; padding-left: 2.4em; padding-top: 2px; padding-bottom: 2px; }
+  ol.refs a { color: var(--accent); }
+  .backlink { text-decoration: none; color: var(--muted); font-size: 0.85em; }
+  .cred { font-size: 0.82rem; color: var(--muted); }
+  ul, ol { padding-left: 1.5em; }
+  li { margin: 0.35em 0; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 2.5em 0; }
+  @media (max-width: 640px) {
+    .wrap { padding: 20px 14px 60px; }
+    main { padding: 28px 20px; }
+    header.hero { padding: 30px 24px; }
+    header.hero h1 { font-size: 1.6rem; }
+    .toc ol { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <h1>Language-Agnostic Comprehensible Input for Obsidian</h1>
+    <p class="subtitle">
+      <strong>Research &amp; architecture plan</strong> — evaluating whether
+      <a href="https://github.com/davadev/obsidian_chinese_comprehensible_input">davadev/obsidian_chinese_comprehensible_input</a>
+      can be generalized into a language-agnostic reading plugin, and how that would look.
+    </p>
+    <div class="meta">Access date: 2027-01-01</div>
+  </header>
+
+  <nav class="toc">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#concepts">Key Concepts</a></li>
+      <li><a href="#findings">Findings</a></li>
+      <li><a href="#references">References</a></li>
+      <li><a href="#directions">Directions</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <h2 id="overview">Overview</h2>
+
+    <p><strong>Chinese Comprehensible Input (CCI)</strong> is a polished Obsidian community plugin that turns any Chinese note into a "comprehensible-input reading environment." It tokenizes text with a dictionary, annotates every word with characters / pinyin / English gloss, colors words by how well you know them, tracks exposure, schedules spaced repetition, and (optionally, via AI) generates stories, explains grammar, simplifies sentences, and writes mnemonics <sup class="cite"><a href="#ref1">1</a></sup>.</p>
+
+    <p>The question posed: <strong>is it feasible to build a language-agnostic version — same reading experience, but for Spanish, French, German, Japanese, Korean, etc.?</strong></p>
+
+    <div class="callout verdict">
+      <span class="label">Verdict</span>
+      <p style="margin:0"><strong>Yes, and it is more feasible than it first appears.</strong> The plugin already isolates nearly all of its language-specific logic into two modules (<code>src/tokenizer/</code> and <code>src/dictionary/</code>), and the rest of the architecture — word-status taxonomy, exposure tracking, SRS scheduling, the CodeMirror annotation pipeline, the popup card, the AI services, the stats dashboard, and the sync/backup layer — is language-agnostic by design. The hard work is (1) defining a clean per-language abstraction, and (2) sourcing/importing dictionaries and morphology data per language. There is no existing Obsidian plugin that occupies this exact niche multi-lingually, so the gap is real.</p>
+    </div>
+
+    <h2 id="concepts">Key Concepts</h2>
+
+    <table>
+      <thead>
+        <tr><th>Concept</th><th>Definition</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Comprehensible input</strong></td>
+          <td>Language acquisition by consuming content slightly above your current level (Krashen's i+1), rather than drilling isolated vocabulary <sup class="cite"><a href="#ref1">1</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>Word status taxonomy</strong></td>
+          <td>The learner's judgement per word: <code>new / known / unknown / ignored</code>, plus "partial" sub-flavors (<code>meaningKnownPinyinUnknown</code>, etc.). Status drives color and how much annotation is shown <sup class="cite"><a href="#ref1">1</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>Known axes</strong></td>
+          <td>The three independent "do I know it" dimensions — characters, reading (pinyin), meaning — from which the coarse status is derived <sup class="cite"><a href="#ref1">1</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>Lattice tokenizer</strong></td>
+          <td>Dictionary-Trie-based word segmentation for unspaced CJK text: enumerate all dictionary substrings, find the best path, fall back to <code>Intl.Segmenter</code> <sup class="cite"><a href="#ref1">1</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong><code>DictionaryEntry</code></strong></td>
+          <td>The Chinese dictionary record: <code>{ simplified, traditional, pinyin, pinyinTaiwan?, definitions[], hsk?{source, levels[]}, frequencyRank?, pos?, grammar? }</code> <sup class="cite"><a href="#ref1">1</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>Ruby annotation</strong></td>
+          <td>The "characters + reading/meaning stacked above" display (like furigana), rendered as a CodeMirror <code>Decoration.replace</code> / <code>RubyWidget</code> in 2-line and 3-line modes <sup class="cite"><a href="#ref1">1</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>Deinflection / text transform</strong></td>
+          <td>Yomitan's term for per-language morphology: reducing an inflected surface form to its base dictionary form ("running" → "run") <sup class="cite"><a href="#ref2">2</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>LanguagePack</strong></td>
+          <td><em>(proposed — see Findings 4)</em> The single interface that would encapsulate everything language-specific: tokenization, lemmatization, dictionary format, reading gloss, proficiency levels, script variants, and feature flags.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="findings">Findings</h2>
+
+    <h3>1. What the plugin actually does and its architecture</h3>
+
+    <p>CCI is best understood as four layers <sup class="cite"><a href="#ref1">1</a></sup>:</p>
+
+    <ol>
+      <li><strong>Reader layer</strong> — a custom CodeMirror 6 view (<code>ChineseTextFileView</code>) that strips YAML frontmatter, tokenizes the body, and decorates each word. Display modes are "2-line," "3-line," or "none," and the per-row content is configurable. Colors are driven by word status or by HSK level (a color-mode toggle).</li>
+      <li><strong>Knowledge layer</strong> — a <code>VocabularyStore</code> of <code>WordRecord</code>s (status, axes, seen counts, SRS interval/ease/due). Exposure is tracked from popup opens, generated stories, and vault re-indexing (not from passive scrolling). Exposure <em>feeds stats but never auto-promotes</em> a word — status is always user-set <sup class="cite"><a href="#ref1">1</a></sup>.</li>
+      <li><strong>AI layer</strong> (optional, off by default, never required) — <code>StoryGenerator</code>, <code>ExplainService</code>, <code>PhraseExplainService</code>, <code>ProofreadService</code>, <code>SimplifyService</code>, <code>MnemonicService</code>, <code>EnhanceDictionaryService</code>. All are OpenAI-compatible/Ollama, structured-JSON with validation + one repair retry, and show cost <sup class="cite"><a href="#ref1">1</a></sup>.</li>
+      <li><strong>Plumbing</strong> — settings (declarative API), backups before version changes, an optional vault "sync mirror" (JSON files for users who don't sync <code>.obsidian/</code>), and conflict resolution across devices <sup class="cite"><a href="#ref1">1</a></sup>.</li>
+    </ol>
+
+    <p>The roadmap confirms the direction: local-first, privacy-by-default, mobile-first, minimal runtime dependencies. Notably, <strong>text-to-speech (#67) and a local model (#184) are still unimplemented</strong> — the plugin is read/annotate/SRS only today <sup class="cite"><a href="#ref1">1</a></sup>.</p>
+
+    <h3>2. Which parts are Chinese-specific (the generalization surface)</h3>
+
+    <p>This is the crux. Auditing <code>src/dictionary/</code>, <code>src/tokenizer/</code>, and the docs, the language-coupled pieces are:</p>
+
+    <table>
+      <thead>
+        <tr><th>Concern</th><th>Chinese-specific today</th><th>Language-agnostic need</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Tokenization</strong></td>
+          <td>Lattice + CC-CEDICT Trie (no spaces between words) <sup class="cite"><a href="#ref1">1</a></sup></td>
+          <td>Whitespace split + <strong>lemmatization/deinflection</strong> for spaced languages; morphology for agglutinative ones. <code>Intl.Segmenter</code> is already the fallback and is language-agnostic.</td>
+        </tr>
+        <tr>
+          <td><strong>Dictionary schema</strong></td>
+          <td><code>{simplified, traditional, pinyin, definitions, hsk}</code> <sup class="cite"><a href="#ref1">1</a></sup></td>
+          <td>A normalized <code>LexEntry</code> (headword, surface forms, reading, definitions, POS, level, frequency) with per-language importers.</td>
+        </tr>
+        <tr>
+          <td><strong>Pronunciation gloss</strong></td>
+          <td>pinyin (with Taiwan-reading variant) <sup class="cite"><a href="#ref1">1</a></sup></td>
+          <td>Per-language: romaji (ja), IPA/romanization (ko, ar, ru), or nothing (en).</td>
+        </tr>
+        <tr>
+          <td><strong>Script variants</strong></td>
+          <td>simplified / traditional + automatic detection <sup class="cite"><a href="#ref1">1</a></sup></td>
+          <td>Per-language script/region variants (e.g. Serbian Cyrillic/Latin; traditional/simplified only for zh).</td>
+        </tr>
+        <tr>
+          <td><strong>Proficiency levels</strong></td>
+          <td>HSK <sup class="cite"><a href="#ref1">1</a></sup></td>
+          <td>CEFR (most European langs), JLPT (ja), TOPIK (ko), etc.</td>
+        </tr>
+        <tr>
+          <td><strong>Radicals</strong></td>
+          <td>Kangxi radicals for characters (Unihan table) <sup class="cite"><a href="#ref1">1</a></sup></td>
+          <td>CJK-only feature; kanji shares it, most scripts don't have radicals.</td>
+        </tr>
+        <tr>
+          <td><strong>Tones &amp; tone mnemonics</strong></td>
+          <td>tone-number mnemonics, "垃圾 lè sè" Taiwan readings <sup class="cite"><a href="#ref1">1</a></sup></td>
+          <td>Tonal languages only.</td>
+        </tr>
+        <tr>
+          <td><strong>Character/meaning split</strong></td>
+          <td>"characters known vs pinyin known" partial axis <sup class="cite"><a href="#ref1">1</a></sup></td>
+          <td>The axes need generalizing: for an alphabet language "spelling/reading" replaces "characters/pinyin."</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Everything else — the status taxonomy (with generalized axes), exposure tracking + dedup, the SRS (interval/ease/due), the decoration pipeline, the popup card, the AI services (prompts are just text), the dashboard, and sync/backup — is already language-agnostic.</p>
+
+    <blockquote><strong>Key insight:</strong> the maintainer already centralized script-related behavior (<code>displayForms.ts</code>, <code>scriptDetect.ts</code>, <code>taiwanReading.ts</code>) and the tokenizer behind a service boundary. A generalization is mostly a matter of <em>lifting</em> those two modules behind an interface, not rewriting the plugin.</blockquote>
+
+    <h3>3. Prior art and the abstraction they converged on</h3>
+
+    <p><strong>Yomitan</strong> (the successor to Yomichan) is the strongest architectural precedent: a pop-up dictionary supporting <strong>20+ languages</strong> (Chinese, Japanese, Korean, Arabic, Russian, Finnish, Ancient Greek, and more), where "the level of support may vary depending on the extent to which <strong>deinflections and text transforms</strong> have been implemented" <sup class="cite"><a href="#ref2">2</a></sup><sup class="cite"><a href="#ref3">3</a></sup>. That phrasing is the model: <strong>one reader, N language profiles, each contributing its own tokenizer/morphology + dictionary importer</strong>, with graceful degradation when a language's morphology isn't fully covered.</p>
+
+    <p>The broader "read real text, tap a word, save it, track known words" space is crowded and validates the concept <sup class="cite"><a href="#ref4">4</a></sup><sup class="cite"><a href="#ref12">12</a></sup>:</p>
+
+    <ul>
+      <li><strong>LingQ</strong> (paid, hosted) and <strong>Lute</strong> (open-source, self-hosted successor to Learning With Texts) — the canonical "import text → tap word → track known" readers <sup class="cite"><a href="#ref4">4</a></sup>.</li>
+      <li><strong>Lector, MiningCat, Allreads, WordHunter</strong> — open-source LingQ-style readers with sentence-mining and Anki export <sup class="cite"><a href="#ref9">9</a></sup><sup class="cite"><a href="#ref10">10</a></sup>.</li>
+      <li><strong>Language Reactor</strong> — same idea but for video subtitles (Netflix/YouTube), browser-only <sup class="cite"><a href="#ref12">12</a></sup>.</li>
+    </ul>
+
+    <p>Within Obsidian specifically, the gap is real — existing plugins cover <em>pieces</em> but not the full reading environment:</p>
+
+    <ul>
+      <li><strong>Huanmuyu (换母语)</strong> — multi-language SRS, check-in calendar, graded reading, TTS; supports en/ja/ko/fr/zh/es/ar with TOPIK/JLPT bands <sup class="cite"><a href="#ref5">5</a></sup>. Closest overall, but it's a flashcard-first app, not an in-place word-annotation reader.</li>
+      <li><strong>Obsidian Multilingual Dictionary</strong> — offline dictionary popover for 10 languages; lookup only, no status/SRS/annotation <sup class="cite"><a href="#ref6">6</a></sup>.</li>
+      <li><strong>Language Learner</strong> — multi-source dictionary (Youdao/Cambridge/YouGlish) + AI explanation + side panel; lookup/writing, not a reader <sup class="cite"><a href="#ref7">7</a></sup>.</li>
+      <li><strong>Word Peek</strong> — hover/select lookup from offline MDX/MDD dictionaries; base-form lookup ("running" → "run") via per-language deinflection — a small but directly relevant precedent for the deinflection idea <sup class="cite"><a href="#ref8">8</a></sup>.</li>
+      <li><strong>obsidian-spaced-repetition</strong> — general SRS but not language-token-aware <sup class="cite"><a href="#ref11">11</a></sup>.</li>
+    </ul>
+
+    <div class="callout info">
+      <span class="label">Conclusion</span>
+      <p style="margin:0">No existing Obsidian plugin does "in-place, status-colored, annotated reading with dictionary-aware tokenization + SRS" for arbitrary languages. The niche is open, and Yomitan proves the per-language-profile abstraction works at 20+ languages.</p>
+    </div>
+
+    <h3>4. How a language-agnostic version would look (the plan)</h3>
+
+    <h4>4.1 The core abstraction: a <code>LanguagePack</code></h4>
+
+    <p>Define one interface that owns every language-coupled behavior:</p>
+
+<pre><code><span class="kw">interface</span> <span class="ty">LanguagePack</span> {
+  id: <span class="ty">string</span>;                        <span class="cm">// 'zh' | 'ja' | 'es' | 'fr' | 'de' | 'en' | ...</span>
+  name: <span class="ty">string</span>;
+  script: <span class="st">'latin'</span> | <span class="st">'cjk'</span> | <span class="st">'arabic'</span> | ...;
+  tokenize(text: <span class="ty">string</span>): <span class="ty">Token</span>[];           <span class="cm">// segmentation + morphology</span>
+  lemmatize(surface: <span class="ty">string</span>): <span class="ty">string</span>[];      <span class="cm">// base form(s) for dictionary lookup</span>
+  readingGloss(entry: <span class="ty">LexEntry</span>): <span class="ty">string</span>;     <span class="cm">// pinyin / romaji / IPA / ''</span>
+  proficiency: <span class="ty">LevelScheme</span>[];                <span class="cm">// HSK / JLPT / TOPIK / CEFR</span>
+  scriptVariants?: { id: <span class="ty">string</span>; label: <span class="ty">string</span> }[];  <span class="cm">// simplified/traditional, etc.</span>
+  capabilities: {
+    radicals: <span class="ty">boolean</span>;   <span class="cm">// Kangxi-style component lookup</span>
+    tones: <span class="ty">boolean</span>;      <span class="cm">// tone-aware mnemonics</span>
+    axes: <span class="st">'logographic'</span> | <span class="st">'alphabetic'</span>;  <span class="cm">// chars/pinyin vs spelling/meaning</span>
+  };
+}</code></pre>
+
+    <p>The normalized dictionary entry replaces <code>DictionaryEntry</code>'s Chinese fields:</p>
+
+<pre><code><span class="kw">interface</span> <span class="ty">LexEntry</span> {
+  headword: <span class="ty">string</span>;                 <span class="cm">// canonical base form</span>
+  surfaces: <span class="ty">string</span>[];               <span class="cm">// inflected/script variants</span>
+  reading: <span class="ty">string</span>;                  <span class="cm">// language-appropriate gloss</span>
+  definitions: <span class="ty">string</span>[];            <span class="cm">// typically English</span>
+  pos?: <span class="ty">string</span>[];
+  level?: { scheme: <span class="ty">string</span>; level: <span class="ty">string</span> };
+  frequencyRank?: <span class="ty">number</span>;
+}</code></pre>
+
+    <h4>4.2 Reuse vs. rebuild</h4>
+
+    <table>
+      <thead>
+        <tr><th>Component</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>WordRecord</code>, status taxonomy, exposure tracker, SRS scheduler</td><td><strong>Reuse as-is</strong> (generalize only the axes labels: "characters/pinyin" → "spelling/reading").</td></tr>
+        <tr><td>CodeMirror decoration pipeline + <code>RubyWidget</code></td><td><strong>Reuse as-is</strong> — it renders characters + reading + meaning generically.</td></tr>
+        <tr><td>Popup card, stats dashboard, sync mirror, backups</td><td><strong>Reuse as-is</strong>.</td></tr>
+        <tr><td>AI services (story/explain/proofread/simplify/mnemonic/enhance)</td><td><strong>Reuse as-is</strong> — they're prompt-text only; only the mnemonic/tone bits need capability gates.</td></tr>
+        <tr><td><code>TokenizerService</code></td><td><strong>Refactor</strong> behind <code>LanguagePack.tokenize()</code>: keep the lattice/Trie path as the CJK pack, add whitespace + deinflection for spaced languages.</td></tr>
+        <tr><td><code>DictionaryService</code> / <code>DictionaryTypes</code> / <code>hskMap</code> / <code>radicals</code> / <code>taiwanReading</code> / <code>scriptDetect</code></td><td><strong>Refactor</strong> into per-pack importers + capability flags.</td></tr>
+        <tr><td>Settings (<code>scriptVariant</code>, HSK color mode, etc.)</td><td><strong>Generalize</strong> — settings become pack-dependent (a "script" selector only exists where <code>scriptVariants</code> is non-empty).</td></tr>
+      </tbody>
+    </table>
+
+    <h4>4.3 Phased rollout (recommended)</h4>
+
+    <ul>
+      <li><strong>Phase 0 — Extract.</strong> Fork/rename, introduce <code>LanguagePack</code>, port the existing Chinese behavior into a <code>zh</code> pack without regressions. This is the highest-risk refactor and should land first.</li>
+      <li><strong>Phase 1 — Spaced/fusional languages.</strong> Add Spanish, French, German, Italian, Portuguese, English. Tokenization via whitespace + <code>Intl.Segmenter</code>; dictionary via <strong>Kaikki/Wiktionary</strong> extracts (open-licensed, already structured, includes POS/frequency/IPA); levels via CEFR frequency bands. Deinflection needed for verbs (es/fr), compounds for German — the first real morphology work.</li>
+      <li><strong>Phase 2 — Japanese.</strong> Add <code>ja</code> using <strong>JMdict</strong> (open, CC BY-SA) + a lightweight deinflector. Japanese is the hardest "common" target: no spaces, and <code>Intl.Segmenter</code> word-boundary support for Japanese is weaker than dictionary-based segmentation. Either port a small lattice segmenter over JMdict (the plugin already has this machinery for Chinese) or accept lower accuracy initially.</li>
+      <li><strong>Phase 3 — AI-assisted fallback.</strong> For words/languages with no local dictionary, use the (already-optional) AI layer to supply glosses on tap, cached locally — matching the plugin's existing "AI is optional, everything else works without it" philosophy.</li>
+      <li><strong>Phase 4 — Audio.</strong> Add per-language TTS (natural alignment with the existing <code>TTS.speak</code> pipeline and the plugin's own roadmap #67 <sup class="cite"><a href="#ref1">1</a></sup>).</li>
+    </ul>
+
+    <h4>4.4 Explicit non-goals for v1</h4>
+
+    <p>Do <strong>not</strong> try to replicate the Chinese pack's <em>depth</em> (radicals, tone mnemonics, script conversion, Taiwan readings) for every language. Use the <code>capabilities</code> flags so a language simply omits features it doesn't support — the exact "support varies by deinflection coverage" model Yomitan uses <sup class="cite"><a href="#ref2">2</a></sup>. Agglutinative languages (Turkish, Korean, Finnish) and poly-synthetic ones are a long tail to be handled by the AI fallback, not hand-written morphology.</p>
+
+    <h3>5. Trade-offs, risks, and scope</h3>
+
+    <p><strong>Feasibility: high for a v1 covering spaced/fusional languages with open dictionaries; medium for Japanese; low for agglutinative/poly-synthetic without AI fallback.</strong></p>
+
+    <table>
+      <thead>
+        <tr><th>Risk</th><th>Severity</th><th>Mitigation</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Dictionary data + licensing</strong></td>
+          <td>Medium</td>
+          <td>CC-CEDICT/JMdict are CC BY-SA (share-alike); Wiktionary/Kaikki also open. Ship only a tiny seed + a download button (the plugin's existing pattern) to stay compliant and small <sup class="cite"><a href="#ref1">1</a></sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>Morphology quality</strong></td>
+          <td>High for inflected langs</td>
+          <td><code>Intl.Segmenter</code> gives word <em>boundaries</em>, not <em>lemmas</em>. Naive lookup misses "corriendo" → "correr". Need lightweight per-language lemmatizers or the AI fallback.</td>
+        </tr>
+        <tr>
+          <td><strong>Runtime constraints</strong> (Obsidian mobile, no Node)</td>
+          <td>High</td>
+          <td>Pure JS/WASM only; no <code>child_process</code>. The plugin already proves this is workable for CJK lattices; morphology must be similarly dependency-free.</td>
+        </tr>
+        <tr>
+          <td><strong>Scope creep</strong></td>
+          <td>High</td>
+          <td>Feature-capability flags per language; never promise the Chinese pack's full depth for every language.</td>
+        </tr>
+        <tr>
+          <td><strong>Dictionary import UX</strong></td>
+          <td>Medium</td>
+          <td>Normalize every source to <code>LexEntry</code> via a per-language importer; users drop a JSON shard (the plugin's <code>.cci-dictionary.json</code> pattern).</td>
+        </tr>
+        <tr>
+          <td><strong>Conflict with existing Obsidian plugins</strong></td>
+          <td>Low</td>
+          <td>Word Peek / Multilingual Dictionary cover lookup-only; the status-colored reader + SRS is unoccupied.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="references">References</h2>
+
+    <ol class="refs">
+      <li id="ref1"><em>davadev/obsidian_chinese_comprehensible_input</em> — README, <code>docs/architecture.md</code>, <code>docs/word-states.md</code>, <code>docs/exposure.md</code>, <code>docs/srs.md</code>, <code>ROADMAP.md</code>, <code>src/dictionary/DictionaryTypes.ts</code>, <code>src/tokenizer/tokenizerTypes.ts</code>, <code>src/vocabulary/VocabularyTypes.ts</code>. <a href="https://github.com/davadev/obsidian_chinese_comprehensible_input">github.com/davadev/obsidian_chinese_comprehensible_input</a> — <span class="cred"><strong>High</strong> credibility (primary source, cloned &amp; audited). Accessed 2027-01-01.</span> <a class="backlink" href="#overview" title="Back to text">↩</a></li>
+
+      <li id="ref2"><em>Yomitan — Supported Languages</em> (official wiki): per-language deinflections/text transforms, 20+ languages. <a href="https://yomitan.wiki/supported-languages/">yomitan.wiki/supported-languages/</a> — <span class="cred"><strong>High</strong> (primary project documentation). Accessed 2027-01-01.</span> <a class="backlink" href="#concepts" title="Back to text">↩</a></li>
+
+      <li id="ref3"><em>yomidevs/yomitan</em> — pop-up dictionary browser extension, successor to Yomichan. <a href="https://github.com/yomidevs/yomitan">github.com/yomidevs/yomitan</a> — <span class="cred"><strong>High</strong> (primary source). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref4"><em>Lute vs LingQ: open-source reader or polished app?</em> — Lumo Blog. <a href="https://lumolang.com/blog/lute-vs-lingq">lumolang.com/blog/lute-vs-lingq</a> — <span class="cred"><strong>Medium</strong> (vendor blog, but accurate on feature sets). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref5"><em>jiangzizhao/huanmuyu-plugin</em> — multi-language SRS/graded-reading/TTS Obsidian plugin (en/ja/ko/fr/zh/es/ar). <a href="https://github.com/jiangzizhao/huanmuyu-plugin">github.com/jiangzizhao/huanmuyu-plugin</a> — <span class="cred"><strong>High</strong> (primary source). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref6"><em>mambucodev/obsidian-multilingual-dictionary</em> — offline dictionary popover, 10 languages. <a href="https://github.com/mambucodev/obsidian-multilingual-dictionary">github.com/mambucodev/obsidian-multilingual-dictionary</a> — <span class="cred"><strong>High</strong> (primary source). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref7"><em>dashell7/obsidian-language-learner</em> — multi-source dictionary + AI explanation side panel. <a href="https://github.com/dashell7/obsidian-language-learner">github.com/dashell7/obsidian-language-learner</a> — <span class="cred"><strong>High</strong> (primary source). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref8"><em>Word Peek — Obsidian Plugin</em> — hover/select lookup from offline MDX/MDD with base-form deinflection. <a href="https://community.obsidian.md/plugins/word-peek">community.obsidian.md/plugins/word-peek</a> — <span class="cred"><strong>High</strong> (official Obsidian directory). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref9"><em>linlin56/mining-cat</em> — open-source immersion/sentence-mining reader (EPUB/TXT/manga). <a href="https://github.com/linlin56/mining-cat">github.com/linlin56/mining-cat</a> — <span class="cred"><strong>High</strong> (primary source). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref10"><em>heuwels/lector</em> — self-hosted LingQ-style reader with cloze practice + Anki. <a href="https://github.com/heuwels/lector">github.com/heuwels/lector</a> — <span class="cred"><strong>High</strong> (primary source). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref11"><em>st3v3nmw/obsidian-spaced-repetition</em> — general SRS for Obsidian (SM-2/FSRS). <a href="https://github.com/st3v3nmw/obsidian-spaced-repetition">github.com/st3v3nmw/obsidian-spaced-repetition</a> — <span class="cred"><strong>High</strong> (primary source). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref12"><em>Comprehensible Input Apps Compared (2026)</em> — feature comparison incl. Language Reactor. <a href="https://comprehensibleinput.io/compare/">comprehensibleinput.io/compare/</a> — <span class="cred"><strong>Medium</strong> (aggregator). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+    </ol>
+
+    <h2 id="directions">Directions</h2>
+
+    <p><strong>Open questions to resolve before building:</strong></p>
+
+    <ol>
+      <li><strong>Dictionary licensing strategy.</strong> CC BY-SA sources (CC-CEDICT, JMdict) impose share-alike on derived data. Confirm whether a redistributable "normalized JSON shard" derived from them is acceptable, or whether the user must download the raw file themselves (the plugin's current approach sidesteps this by downloading CC-CEDICT on demand).</li>
+      <li><strong>Morphology library selection.</strong> Can <code>Intl.Segmenter</code> + a small hand-written deinflector cover Spanish/French/German verbs well enough, or is a WASM lemmatizer (e.g. a compiled Hunspell/Simplemma port) warranted? This needs a timeboxed spike before committing.</li>
+      <li><strong>First language after Chinese.</strong> Recommend <strong>Spanish</strong> (rich open Wiktionary data, moderate inflection, CEFR levels widely available) as the pilot pack to prove the abstraction end-to-end before tackling Japanese.</li>
+      <li><strong>Relationship to Kaakatu (this repo).</strong> The language-agnostic reader and <em>Language Garden Studio</em> are complementary: Kaakatu already harvests SRS flashcards from YouTube transcripts and has a working <code>TTS.speak</code> pipeline — exactly the "TTS" and "sentence-mining" features the CCI roadmap still lists as unimplemented <sup class="cite"><a href="#ref1">1</a></sup>. A natural path is to build the <code>LanguagePack</code> reader as a <em>new sibling plugin</em> (or a reading view inside Kaakatu) and wire it to Kaakatu's existing TTS + phrase-harvesting rather than duplicate them.</li>
+    </ol>
+
+    <p><strong>Recommended next steps:</strong></p>
+
+    <ol>
+      <li>Spike: implement <code>LanguagePack</code> + the <code>es</code> pack (whitespace tokenizer + Wiktionary import + CEFR bands) against a fork of CCI. Success criteria: a Spanish note renders with status-colored annotations and tap-to-mark, with zero regressions to the Chinese pack.</li>
+      <li>Produce a short design doc for the <code>LexEntry</code> normalization + importer contract, mirroring <code>docs/architecture.md</code> in the source repo.</li>
+      <li>Validate the licensing question with a quick legal check on Kaikki/Wiktionary and JMdict redistribution before shipping any bundled dictionary.</li>
+    </ol>
+  </main>
+
+</div>
+</body>
+</html>
