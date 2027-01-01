@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcard Burnout &amp; Collection Reduction — Research &amp; Feature Analysis</title>
+<style>
+  :root {
+    --bg: #f7f5f2;
+    --card: #ffffff;
+    --ink: #1c1b1a;
+    --ink-soft: #4a4744;
+    --muted: #7a746d;
+    --accent: #0b6e4f;
+    --accent-soft: #e3f0ea;
+    --border: #e5e1dc;
+    --code-bg: #f1ede8;
+    --code-ink: #b0273a;
+    --block-bg: #211f1e;
+    --block-ink: #e8e4df;
+    --block-accent: #8fd6b8;
+    --warn-bg: #fbf1dc;
+    --warn-border: #e6c98a;
+    --info-bg: #eaf2f7;
+    --info-border: #b7d3e4;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.65;
+    font-size: 16.5px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 48px 28px 96px; }
+  header.hero {
+    background: linear-gradient(135deg, #0b6e4f 0%, #14555c 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 44px 44px 38px;
+    margin-bottom: 32px;
+    box-shadow: 0 12px 40px rgba(11, 110, 79, 0.18);
+  }
+  header.hero h1 {
+    margin: 0 0 12px;
+    font-size: 2.1rem;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: 750;
+  }
+  header.hero .subtitle {
+    font-size: 1.02rem;
+    color: #d7ebe1;
+    margin: 0 0 16px;
+    max-width: 62ch;
+  }
+  header.hero .subtitle a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+  header.hero .meta {
+    font-size: 0.85rem;
+    color: #b7dccb;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .toc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 26px;
+    margin-bottom: 36px;
+  }
+  .toc h2 {
+    margin: 0 0 10px;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .toc ol { margin: 0; padding-left: 1.3em; columns: 2; column-gap: 40px; }
+  .toc li { margin: 4px 0; break-inside: avoid; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  main { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 44px 48px 52px; }
+  h2 {
+    font-size: 1.5rem;
+    margin: 2.2em 0 0.6em;
+    letter-spacing: -0.01em;
+    padding-bottom: 0.3em;
+    border-bottom: 2px solid var(--accent-soft);
+  }
+  h2:first-child { margin-top: 0; }
+  h3 {
+    font-size: 1.18rem;
+    margin: 1.8em 0 0.5em;
+    color: #14555c;
+  }
+  h4 { font-size: 1.02rem; margin: 1.5em 0 0.4em; color: var(--ink); }
+  p { margin: 0.8em 0; }
+  a { color: var(--accent); }
+  strong { font-weight: 650; }
+  code {
+    font-family: "SFMono-Regular", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    background: var(--code-bg);
+    padding: 0.15em 0.4em;
+    border-radius: 5px;
+    color: var(--code-ink);
+  }
+  pre {
+    background: var(--block-bg);
+    color: var(--block-ink);
+    padding: 18px 20px;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    margin: 1.1em 0;
+  }
+  pre code {
+    background: none;
+    color: var(--block-ink);
+    padding: 0;
+    border-radius: 0;
+  }
+  pre .cm { color: #8a847c; }
+  pre .kw { color: #e0a458; }
+  pre .st { color: #8fd6b8; }
+  pre .ty { color: #86b7e8; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.2em 0;
+    font-size: 0.94rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--accent-soft);
+    color: #0b4a36;
+    font-weight: 650;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  tbody tr:nth-child(even) { background: #faf8f5; }
+  blockquote {
+    margin: 1.2em 0;
+    padding: 14px 20px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 8px 8px 0;
+    color: #173c2c;
+  }
+  .callout {
+    margin: 1.3em 0;
+    padding: 16px 20px;
+    border-radius: 10px;
+    border: 1px solid;
+  }
+  .callout.verdict { background: var(--accent-soft); border-color: #b8d9c9; }
+  .callout.verdict .label { color: #0b6e4f; }
+  .callout.warn { background: var(--warn-bg); border-color: var(--warn-border); }
+  .callout.info { background: var(--info-bg); border-color: var(--info-border); }
+  .callout .label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 4px;
+  }
+  sup.cite a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 0 1px;
+  }
+  sup.cite a:hover { text-decoration: underline; }
+  ol.refs {
+    padding-left: 0;
+    list-style: none;
+    counter-reset: ref;
+  }
+  ol.refs li {
+    counter-increment: ref;
+    position: relative;
+    padding-left: 2.4em;
+    margin: 0.9em 0;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+  }
+  ol.refs li::before {
+    content: counter(ref);
+    position: absolute;
+    left: 0;
+    top: 0.05em;
+    width: 1.7em;
+    height: 1.7em;
+    background: var(--accent-soft);
+    color: #0b4a36;
+    font-weight: 700;
+    font-size: 0.8rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  ol.refs li:target { background: var(--warn-bg); border-radius: 8px; padding-left: 2.4em; padding-top: 2px; padding-bottom: 2px; }
+  ol.refs a { color: var(--accent); }
+  .backlink { text-decoration: none; color: var(--muted); font-size: 0.85em; }
+  .cred { font-size: 0.82rem; color: var(--muted); }
+  ul, ol { padding-left: 1.5em; }
+  li { margin: 0.35em 0; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 2.5em 0; }
+  @media (max-width: 640px) {
+    .wrap { padding: 20px 14px 60px; }
+    main { padding: 28px 20px; }
+    header.hero { padding: 30px 24px; }
+    header.hero h1 { font-size: 1.6rem; }
+    .toc ol { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <h1>Flashcard Burnout &amp; Collection Reduction</h1>
+    <p class="subtitle">
+      <strong>Research &amp; feature analysis</strong> — how Anki users detect being on a
+      "burnout route," and the concrete techniques (and tools) for reducing the number of
+      flashcards without losing what matters.
+    </p>
+    <div class="meta">Access date: 2027-01-01</div>
+  </header>
+
+  <nav class="toc">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#concepts">Key Concepts</a></li>
+      <li><a href="#findings">Findings</a></li>
+      <li><a href="#references">References</a></li>
+      <li><a href="#directions">Directions</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <h2 id="overview">Overview</h2>
+
+    <p><strong>Burnout in spaced repetition is usually a configuration and hygiene problem, not a willpower problem.</strong> The canonical failure mode is the "Anki death spiral": a learner adds 50+ cards a day, skips a day or two, returns to a wall of hundreds of overdue reviews, gets discouraged, skips more days, and quits <sup class="cite"><a href="#ref9">9</a></sup>. The community's consistent finding is that the <em>number</em> of cards is the primary driver of abandonment — "too many cards" and "too long cards" are the two reasons most people never form a long-term habit <sup class="cite"><a href="#ref9">9</a></sup>.</p>
+
+    <p>The relevant insight for Kaakatu is that <strong>a few thousand cards is not inherently a problem — it is the <em>wrong</em> few thousand cards that burn people out.</strong> A deck that grows unbounded with low-frequency, duplicated, or poorly-formulated items taxes every future review session, while pruning the hardest ~10% and the dead weight can buy back a disproportionate amount of study time <sup class="cite"><a href="#ref2">2</a></sup><sup class="cite"><a href="#ref10">10</a></sup>. The productive framing is therefore not "stop adding cards" but "make the collection continuously cheaper to maintain": detect duplicates, surface leeches, prune by frequency/value, and reorganize so review effort tracks comprehension value <sup class="cite"><a href="#ref10">10</a></sup><sup class="cite"><a href="#ref2">2</a></sup>.</p>
+
+    <h2 id="concepts">Key Concepts</h2>
+
+    <table>
+      <thead>
+        <tr><th>Concept</th><th>Definition</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Death spiral</strong></td><td>Adding many new cards → missing days → overdue pile grows → discouragement → more missed days → abandonment. Prevented primarily by capping daily new/review counts <sup class="cite"><a href="#ref9">9</a></sup>.</td></tr>
+        <tr><td><strong>Backlog / overdue pile</strong></td><td>Due reviews not yet answered. Reviews don't expire; they accumulate until answered. Anki's daily "Maximum reviews/day" hides — but does not clear — them <sup class="cite"><a href="#ref11">11</a></sup><sup class="cite"><a href="#ref6">6</a></sup>.</td></tr>
+        <tr><td><strong>Leech</strong></td><td>A card that keeps being forgotten after graduating. Anki counts <em>lapses</em> (a fail after the card entered review mode); at 8 lapses it tags the note <code>leech</code> and suspends it. Threshold and action are configurable <sup class="cite"><a href="#ref4">4</a></sup>.</td></tr>
+        <tr><td><strong>Ease hell</strong></td><td>Repeatedly failing a card lowers its ease multiplier, so it reappears more and more often — a spiral of repetition on specific words <sup class="cite"><a href="#ref10">10</a></sup>.</td></tr>
+        <tr><td><strong>Desired retention (FSRS)</strong></td><td>The probability-of-recall target Anki schedules toward (default 90%). Raising it shortens intervals and sharply increases review volume; above ~97% the workload can be overwhelming <sup class="cite"><a href="#ref5">5</a></sup><sup class="cite"><a href="#ref13">13</a></sup>.</td></tr>
+        <tr><td><strong>CMRR / optimal retention</strong></td><td>"Compute Minimum Recommended Retention" — the desired-retention value that minimizes workload-per-knowledge. Below it you forget and relearn too much; above it you review too often <sup class="cite"><a href="#ref13">13</a></sup>.</td></tr>
+        <tr><td><strong>Pruning</strong></td><td>Deliberately removing (suspending or deleting) low-value cards — leeches, rare words, duplicates, material you no longer care about <sup class="cite"><a href="#ref2">2</a></sup><sup class="cite"><a href="#ref10">10</a></sup>.</td></tr>
+        <tr><td><strong>Suspend vs. delete</strong></td><td>Suspend = reversible parking (card keeps its history, hidden from review until unsuspended); delete = permanent. The community default is "suspend first, delete on reflection" <sup class="cite"><a href="#ref6">6</a></sup><sup class="cite"><a href="#ref3">3</a></sup>.</td></tr>
+        <tr><td><strong>Note vs. card</strong></td><td>A note holds fields; a note type generates one or more cards. Duplicate <em>notes</em> and duplicate <em>cards</em> are different problems, and most dedup tools operate at the note level across note types/decks <sup class="cite"><a href="#ref3">3</a></sup><sup class="cite"><a href="#ref14">14</a></sup>.</td></tr>
+        <tr><td><strong>Frequency filter</strong></td><td>Pruning rule of thumb: the top ~1,000–5,000 words of a language unlock most of the comprehension in real content; low-frequency words cost the same review time for a fraction of the benefit <sup class="cite"><a href="#ref10">10</a></sup>.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="findings">Findings</h2>
+
+    <h3>1. How users detect they are on a "burnout route" — the warning signs</h3>
+
+    <p>There is no universal "too many" card count; the useful threshold is time cost, not a number. The medical-student guidance is explicit: "You have too many reviews when their honest time cost repeatedly displaces required learning" <sup class="cite"><a href="#ref11">11</a></sup>. But practitioners agree on a consistent set of <em>signals</em>, both quantitative and emotional <sup class="cite"><a href="#ref11">11</a></sup><sup class="cite"><a href="#ref9">9</a></sup><sup class="cite"><a href="#ref2">2</a></sup>:</p>
+
+    <p><strong>Quantitative (from Anki's built-in stats):</strong></p>
+    <ul>
+      <li><strong>Retention drops below ~80%</strong> while you keep up the pace — a sign of reviewing too fast or adding too fast <sup class="cite"><a href="#ref11">11</a></sup>.</li>
+      <li><strong>Mature retention far below desired retention.</strong> FSRS responds to a gap (e.g. 82% actual vs. 90% target) by scheduling cards more frequently, which raises load until the target is met or lowered <sup class="cite"><a href="#ref12">12</a></sup>.</li>
+      <li><strong>A long tail of low-ease / high-difficulty cards</strong> — the "leech signature." Low ease (e.g. <code>prop:ease&lt;1.6</code>) marks cards that cost the most review time per unit of knowledge <sup class="cite"><a href="#ref2">2</a></sup><sup class="cite"><a href="#ref9">9</a></sup>.</li>
+      <li><strong>Review minutes dominated by "reviews" vs. "learning"</strong> — if the time graph is all reviews and no new learning, load (too many new cards) rather than friction is primary <sup class="cite"><a href="#ref11">11</a></sup>.</li>
+      <li><strong>A daily review cap that is below your real load.</strong> Anki's "Maximum reviews/day" hides cards without clearing them; if the congratulations screen keeps saying reviews were hidden, the pile is growing invisibly <sup class="cite"><a href="#ref11">11</a></sup><sup class="cite"><a href="#ref7">7</a></sup>.</li>
+    </ul>
+
+    <p><strong>Emotional / behavioral (often earlier and more reliable):</strong></p>
+    <ul>
+      <li><strong>Dreading opening the app</strong> — psychological resistance is an early warning <sup class="cite"><a href="#ref11">11</a></sup>.</li>
+      <li><strong>Hitting "Again" reflexively</strong> — a sign of cognitive fatigue, not genuine forgetting <sup class="cite"><a href="#ref11">11</a></sup>.</li>
+      <li><strong>Recognition substituting for recall</strong> — grading a card "Good" because you recognized it (not produced it) feeds the scheduler a false success and lengthens intervals past the real forgetting point <sup class="cite"><a href="#ref9">9</a></sup>.</li>
+      <li><strong>Skipping 2+ days in a row</strong> — the backlog has already become unsustainable <sup class="cite"><a href="#ref11">11</a></sup>.</li>
+      <li><strong>Reviews take ~2× longer than usual</strong> — mental fatigue compounds review time <sup class="cite"><a href="#ref11">11</a></sup>.</li>
+    </ul>
+
+    <p>A hard week is normal; the burnout route is structural. J-Compass frames the dividing line crisply: burnout is "when the maintenance cost of the deck outgrows its learning return," which is <em>measurable</em> under FSRS — most of a session spent defending a retention target the learner never consciously chose <sup class="cite"><a href="#ref9">9</a></sup>.</p>
+
+    <h3>2. How the number of flashcards can actually be reduced</h3>
+
+    <p>The community converges on a small set of levers, in rough priority order. The key conceptual shift: <strong>pruning is not failure — it is the highest-leverage maintenance action available</strong> <sup class="cite"><a href="#ref2">2</a></sup><sup class="cite"><a href="#ref10">10</a></sup>.</p>
+
+    <p><strong>a) Cull leeches and low-ease cards.</strong> Anki already flags leeches at 8 lapses (tag + suspend) <sup class="cite"><a href="#ref4">4</a></sup>. Practitioners recommend <em>lowering</em> the threshold to 4–6 lapses so problem cards surface before they rot through many sessions, and <em>processing</em> them weekly rather than letting them accumulate <sup class="cite"><a href="#ref2">2</a></sup><sup class="cite"><a href="#ref9">9</a></sup>. The decision framework for a flagged leech keys the disposition to root cause <sup class="cite"><a href="#ref2">2</a></sup>:</p>
+    <ol>
+      <li>Is there an obvious reason (unclear wording, violates "one fact per card")? → <strong>reformulate</strong> it.</li>
+      <li>Missing context or memory interference with a similar card? → <strong>add a supporting/disambiguating card</strong>.</li>
+      <li>Asking the wrong question? → <strong>reframe</strong> it.</li>
+      <li>Non-critical? → <strong>delete</strong> it.</li>
+      <li>Valuable but no capacity now? → <strong>suspend</strong> it.</li>
+      <li>Critical and urgent? → <strong>build a mnemonic</strong>.</li>
+    </ol>
+
+    <p>The efficiency math is the headline claim: SuperMemo's theory page finds that <strong>removing the most difficult 10% of material can improve learning efficiency by up to 300%</strong> — three times the material in the same time. Bjornstad notes the exact figure targets SM-11 and may not transfer exactly to Anki, but the qualitative point ("deleting the hardest material and adding average-difficulty material lets you learn more") is unassailable for any functional SRS <sup class="cite"><a href="#ref2">2</a></sup>.</p>
+
+    <p><strong>b) Prune by word frequency.</strong> For language learners specifically, the single highest-leverage rule is the frequency filter: keep the top ~1,000–5,000 words, and suspend/delete rare words that won't recur in your actual immersion ("words from a historical drama you'll never watch again") <sup class="cite"><a href="#ref10">10</a></sup>. FrequencyMan is the canonical add-on that sorts new cards by word-frequency lists so low-value words never enter the review queue in the first place <sup class="cite"><a href="#ref15">15</a></sup>.</p>
+
+    <p><strong>c) Stop the bleed at the source.</strong> Pause new cards (set new/day to 0) while behind; the manual is explicit that introducing new cards while behind "can make the backlog worse" <sup class="cite"><a href="#ref5">5</a></sup><sup class="cite"><a href="#ref7">7</a></sup>. A long-run sustainable setup is ~5–10 new cards/day (yielding a mature load of ~50–100 reviews/day), and only adding cards that pass a frequency check or recur in your own immersion <sup class="cite"><a href="#ref10">10</a></sup>. The ratio rule of thumb is dramatic: consistently learning 20 new cards/day tends to produce ~200 reviews/day once the deck matures <sup class="cite"><a href="#ref11">11</a></sup>.</p>
+
+    <p><strong>d) Clear the backlog without resetting.</strong> Resetting a deck because you're behind is "the worst possible thing you can do" — you still remember many cards and would waste weeks re-clicking "Easy" on them <sup class="cite"><a href="#ref1">1</a></sup><sup class="cite"><a href="#ref7">7</a></sup>. The principled recovery is: back up → stop new cards → build an overdue filtered deck (<code>is:due prop:due&lt;=-7</code>) → do today's due cards plus a fixed extra batch each day (e.g. 100) sorted by <em>relative overdueness</em> (SM-2) or <em>ascending retrievability</em> (FSRS) so the most-forgotten cards come first <sup class="cite"><a href="#ref7">7</a></sup>. The math is simple and motivating: <code>days = overdue ÷ extra-per-day</code> (1,000 overdue at 100/day = 10 days) <sup class="cite"><a href="#ref7">7</a></sup>.</p>
+
+    <p><strong>e) Reduce desired retention.</strong> This is the fastest single-knob lever. Lowering FSRS "Desired Retention" (default 90%) lengthens intervals and drops review volume; the manual states plainly that "higher retention leads to shorter intervals and more reviews per day," and that above 90% workload climbs quickly <sup class="cite"><a href="#ref5">5</a></sup><sup class="cite"><a href="#ref13">13</a></sup>. FSRS can even <em>compute</em> the optimal retention (CMRR) that minimizes workload per unit of knowledge retained <sup class="cite"><a href="#ref13">13</a></sup>.</p>
+
+    <p><strong>f) Recurring hygiene.</strong> A maintenance cadence — daily (mark/edit bad cards), weekly (process leeches via <code>tag:leech</code>), monthly (find <code>added:60 prop:lapses&gt;2</code>, delete empty cards, back up), twice-yearly (re-evaluate note types and whether you still care about whole categories) — keeps cruft from accumulating <sup class="cite"><a href="#ref3">3</a></sup>.</p>
+
+    <h3>3. Tools for analyzing, deduplicating, and reorganizing collections</h3>
+
+    <p>Anki's <strong>built-in duplicate detection only checks the first field within a single note type</strong> <sup class="cite"><a href="#ref14">14</a></sup><sup class="cite"><a href="#ref16">16</a></sup>. This is a known gap that a whole ecosystem of add-ons fills — and it maps directly onto what Kaakatu would need to analyze its own seed notes:</p>
+
+    <table>
+      <thead>
+        <tr><th>Add-on</th><th>What it does</th><th>Key capability</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Advanced Duplicate Finder</strong> (AnkiWeb 2002896701)</td><td>Cross-deck, cross-note-type duplicate detection; compares multiple fields or two specific fields</td><td>Vocabulary mining / overlapping decks; tag, move, ignore, delete with Undo <sup class="cite"><a href="#ref14">14</a></sup></td></tr>
+        <tr><td><strong>Note-Comparer-Anki</strong></td><td>Groups notes by deck/note type/tag, compares fields or manual conditions across groups</td><td>Pairwise field comparison across arbitrary groups <sup class="cite"><a href="#ref16">16</a></sup></td></tr>
+        <tr><td><strong>Multi-Field Duplicate Remover</strong> (1203306800)</td><td>Finds/removes duplicates across note types by a custom combination of fields</td><td>Cross-note-type matching with field mapping <sup class="cite"><a href="#ref17">17</a></sup></td></tr>
+        <tr><td><strong>Deck Deduper</strong> (906103182)</td><td>Single-field duplicate finder; keeps first, deletes rest</td><td>Simple, exact-match only, must back up first <sup class="cite"><a href="#ref18">18</a></sup></td></tr>
+        <tr><td><strong>Automated Duplicate Remover</strong> (141390688)</td><td>Configurable "keep" rule (oldest/newest/longest interval) before deleting</td><td>Keeps the most-mature card among duplicates <sup class="cite"><a href="#ref19">19</a></sup></td></tr>
+        <tr><td><strong>FrequencyMan</strong></td><td>Sorts new cards by 50+ word-frequency lists and familiarity</td><td>Prevents low-value words entering review <sup class="cite"><a href="#ref15">15</a></sup></td></tr>
+      </tbody>
+    </table>
+
+    <p>The common design patterns worth copying: (1) <strong>scans are read-only</strong> — tagging/deleting are explicit, confirmed actions that support Undo; (2) <strong>"keep" rules</strong> (oldest/newest/longest interval) decide <em>which</em> duplicate survives rather than deleting blindly; (3) <strong>field mapping</strong> lets the user define what "same" means across note types; and (4) <strong>back-up-first</strong> is mandatory before any bulk delete <sup class="cite"><a href="#ref14">14</a></sup><sup class="cite"><a href="#ref18">18</a></sup><sup class="cite"><a href="#ref19">19</a></sup>.</p>
+
+    <h3>4. Trade-offs of aggressive reduction</h3>
+
+    <ul>
+      <li><strong>Suspend vs. delete.</strong> Suspension preserves history and is reversible; deletion is final. The safe default (and Anki's own leech default) is suspend-first <sup class="cite"><a href="#ref6">6</a></sup><sup class="cite"><a href="#ref3">3</a></sup>. Export-to-backup before any large prune removes the psychological barrier to deleting <sup class="cite"><a href="#ref3">3</a></sup><sup class="cite"><a href="#ref10">10</a></sup>.</li>
+      <li><strong>Pruning sacrifices coverage for efficiency.</strong> Deleting the hardest 10% means losing some genuinely-important-but-hard items. Bjornstad's mitigation is to tag critical cards <code>Critical</code> so they're excluded from mass deletions <sup class="cite"><a href="#ref2">2</a></sup>.</li>
+      <li><strong>Lowering retention trades recall for workload.</strong> Dropping desired retention from 90% → 80% cuts reviews but means ~20% of due cards will be forgotten and relearned. This is the <em>right</em> trade when you're drowning, but it is a real trade <sup class="cite"><a href="#ref13">13</a></sup><sup class="cite"><a href="#ref12">12</a></sup>.</li>
+      <li><strong>Deleting mature cards is permanent but usually cheap to reverse.</strong> A mature card you can answer instantly costs almost nothing to review and may be worth keeping; the expensive cards are the <em>unstable</em> ones (low ease, high lapses), not necessarily the old ones <sup class="cite"><a href="#ref2">2</a></sup><sup class="cite"><a href="#ref9">9</a></sup>.</li>
+      <li><strong>The "hoarding trap" is emotional, not rational.</strong> "Deleting cards feels like failure" is the stated reason decks grow unbounded — but keeping dead weight taxes every future session <sup class="cite"><a href="#ref10">10</a></sup>. The concrete deletion test reframes it: <em>"Will I be kicking myself if I can't remember this later and know I deleted the card?"</em> If no, delete <sup class="cite"><a href="#ref2">2</a></sup><sup class="cite"><a href="#ref9">9</a></sup>.</li>
+      <li><strong>Reduction is a one-time vs. ongoing distinction.</strong> Backlog-clearing is a one-time project; the durable win is <em>structural</em> — caps and hygiene habits that make overload impossible in the first place <sup class="cite"><a href="#ref7">7</a></sup><sup class="cite"><a href="#ref10">10</a></sup>.</li>
+    </ul>
+
+    <h3>5. What this means for Kaakatu (phrase-harvesting from YouTube)</h3>
+
+    <p>Kaakatu's situation is a specific, tractable case of the general problem. It harvests phrases from YouTube videos into <code>obsidian-spaced-repetition</code>-format seed notes (<code>src/cards.ts</code>), and its users face the same thousands-of-cards wall. But Kaakatu has two advantages: it <em>knows the provenance</em> of every card (which video, which phrase, which timestamp), and the SRS metadata (due date, ease, lapses) already lives in the note frontmatter that <code>obsidian-spaced-repetition</code> maintains.</p>
+
+    <p>Concrete feature directions, mapped to the findings above:</p>
+    <ol>
+      <li><strong>Duplicate &amp; near-duplicate detection (the highest-value "rearrange/reduce" feature).</strong> The Anki ecosystem proves the pattern (read-only scan → explicit confirmed merge/delete with "keep" rules). For Kaakatu, near-duplicates are <em>structural</em>: the same phrase re-harvested from multiple videos, or two phrases that differ only by punctuation/capitalization. A "collection audit" view that clusters similar phrases (normalized by lowercasing, stripping diacritics, and fuzzy string/embedding distance) and lets the user merge or delete would attack the #1 cause of bloat <sup class="cite"><a href="#ref14">14</a></sup><sup class="cite"><a href="#ref16">16</a></sup><sup class="cite"><a href="#ref17">17</a></sup>.</li>
+      <li><strong>Leech surfacing from SRS metadata.</strong> Kaakatu doesn't schedule reviews itself, but it can read the <code>obsidian-spaced-repetition</code> frontmatter (lapses / ease / due) on each seed note and surface a "struggling cards" list (e.g. lapses ≥ N, or low ease) with the reformulate/suspend/delete decision flow <sup class="cite"><a href="#ref2">2</a></sup><sup class="cite"><a href="#ref4">4</a></sup>. This is the leech-detection idea applied to Markdown seeds.</li>
+      <li><strong>Frequency-based pruning recommendations.</strong> Since Kaakatu already targets specific languages (pinyin-pro, CC-CEDICT work is planned), a frequency list could flag harvested phrases whose words fall outside the top ~5k, recommending suspension <sup class="cite"><a href="#ref10">10</a></sup><sup class="cite"><a href="#ref15">15</a></sup>.</li>
+      <li><strong>Deck health dashboard (the "burnout route" detector).</strong> Surface the warning signs from Finding 1 directly: review-load trend, overdue count, mature-retention estimate, leech count, duplication rate, and a "cards never reviewed / stale" list. The single most useful number is <em>time cost</em>: projected minutes/day of reviews vs. a user-set budget <sup class="cite"><a href="#ref11">11</a></sup><sup class="cite"><a href="#ref7">7</a></sup>.</li>
+      <li><strong>Source-aware reorganization.</strong> Because every seed knows its source video, Kaakatu can group/merge by video, detect "orphaned" seeds whose video was deleted, and offer bulk suspend/delete by source ("rare words from a video I'll never rewatch") — the frequency filter applied at the <em>source</em> level <sup class="cite"><a href="#ref10">10</a></sup>.</li>
+    </ol>
+
+    <p>The guiding principle from the research: <strong>make the collection cheaper to maintain, continuously, rather than treating reduction as a one-time cleanup.</strong> Read-only analysis with explicit, undoable, back-up-first mutations — and "suspend first, delete on reflection" as the default disposition — should carry straight over from the Anki add-on ecosystem to Kaakatu's seed notes <sup class="cite"><a href="#ref3">3</a></sup><sup class="cite"><a href="#ref14">14</a></sup>.</p>
+
+    <h2 id="references">References</h2>
+
+    <ol class="refs">
+      <li id="ref1"><em>Catching Up On Your Anki Reviews</em> — Soren Bjornstad, Control-Alt-Backspace. <a href="https://controlaltbackspace.org/catch-up/">controlaltbackspace.org/catch-up/</a> — <span class="cred"><strong>High</strong> (authoritative practitioner; author of the leech/maintenance series). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref2"><em>Dealing with Leeches</em> — Soren Bjornstad, Control-Alt-Backspace. <a href="https://controlaltbackspace.org/leech/">controlaltbackspace.org/leech/</a> — <span class="cred"><strong>High</strong> (six-step leech framework; 300% efficiency figure). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref3"><em>Maintaining Your Collection</em> — Soren Bjornstad, Control-Alt-Backspace. <a href="https://controlaltbackspace.org/maintaining-cards/">controlaltbackspace.org/maintaining-cards/</a> — <span class="cred"><strong>High</strong> (daily/weekly/monthly hygiene cadence; note-type merging). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref4"><em>Leeches</em> — Anki Manual. <a href="https://docs.ankiweb.net/leeches.html">docs.ankiweb.net/leeches.html</a> — <span class="cred"><strong>High</strong> (official docs; 8-lapse threshold, tag+suspend, re-warn at half threshold). Accessed 2027-01-01.</span> <a class="backlink" href="#concepts" title="Back to text">↩</a></li>
+
+      <li id="ref5"><em>Deck Options</em> — Anki Manual. <a href="https://docs.ankiweb.net/deck-options.html">docs.ankiweb.net/deck-options.html</a> — <span class="cred"><strong>High</strong> (official docs; new-card/review limits; desired retention). Accessed 2027-01-01.</span> <a class="backlink" href="#concepts" title="Back to text">↩</a></li>
+
+      <li id="ref6"><em>Studying</em> (suspending, burying, falling behind) — Anki Manual. <a href="https://docs.ankiweb.net/studying.html">docs.ankiweb.net/studying.html</a> — <span class="cred"><strong>High</strong> (official docs). Accessed 2027-01-01.</span> <a class="backlink" href="#concepts" title="Back to text">↩</a></li>
+
+      <li id="ref7"><em>Anki Backlog: How to Clear Overdue Reviews Without Burnout</em> — Fluent by Accident. <a href="https://fluentbyaccident.com/blog/anki-backlog/">fluentbyaccident.com/blog/anki-backlog/</a> — <span class="cred"><strong>Medium/High</strong> (step-by-step verified against Anki 26.09; backlog math and cap-trap worked example). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref8"><em>Resetting progress in a deck</em> — Anki FAQ. <a href="https://docs.ankiweb.net/faqs/resetting-progress-in-a-deck">docs.ankiweb.net/faqs/resetting-progress-in-a-deck</a> — <span class="cred"><strong>High</strong> (official; "worst possible thing you can do"). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref9"><em>When SRS Becomes Counterproductive</em> — J-Compass. <a href="https://j-compass.com/docs/japanese-learning/study-methodology/spaced-repetition/srs-burnout">j-compass.com/docs/japanese-learning/study-methodology/spaced-repetition/srs-burnout</a> — <span class="cred"><strong>Medium/High</strong> (heavily cites the Anki manual; three-symptom model; recognition-vs-recall). Accessed 2027-01-01.</span> <a class="backlink" href="#overview" title="Back to text">↩</a></li>
+
+      <li id="ref10"><em>How to Fix Anki Overload: Pruning, Limits &amp; SRS Management</em> — Metheus Blog. <a href="https://metheus.app/blog/guides/fixing-anki-overload">metheus.app/blog/guides/fixing-anki-overload</a> — <span class="cred"><strong>Medium</strong> (vendor blog; clear frequency-filter and calibration guidance). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref11"><em>How Many Anki Reviews per Day Is Too Many?</em> — AnkiQuiz. <a href="https://www.ankiquiz.com/blog/how-many-anki-reviews-per-day-medical-school">ankiquiz.com/blog/how-many-anki-reviews-per-day-medical-school</a> — <span class="cred"><strong>Low/Medium</strong> (practitioner; useful "time cost, not count" framing and stats-based diagnosis). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref12"><em>Best review setting for a deck</em> (FSRS) — Anki Forums. <a href="https://forums.ankiweb.net/t/best-review-setting-for-a-deck/41567">forums.ankiweb.net/t/best-review-setting-for-a-deck/41567</a> — <span class="cred"><strong>Medium</strong> (FSRS maintainer response on lowering desired retention to cut load). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref13"><em>The Optimal Retention (CMRR)</em> — open-spaced-repetition/fsrs4anki Wiki. <a href="https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-optimal-retention">github.com/open-spaced-repetition/fsrs4anki/wiki/The-optimal-retention</a> — <span class="cred"><strong>High</strong> (official FSRS team; workload-vs-retention curve and simulator). Accessed 2027-01-01.</span> <a class="backlink" href="#concepts" title="Back to text">↩</a></li>
+
+      <li id="ref14"><em>Advanced Duplicate Finder</em> (add-on 2002896701) — AnkiWeb. <a href="https://ankiweb.net/shared/info/2002896701">ankiweb.net/shared/info/2002896701</a> — <span class="cred"><strong>High</strong> (add-on listing; cross-deck/cross-note-type, read-only scan + explicit confirmed actions). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref15"><em>FrequencyMan</em> — Rct567. <a href="https://github.com/Rct567/FrequencyMan/">github.com/Rct567/FrequencyMan/</a> — <span class="cred"><strong>Medium</strong> (50+ frequency lists; sorts new cards by frequency/familiarity). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref16"><em>Note-Comparer-Anki</em> — ramonamerong. <a href="https://github.com/ramonamerong/Note-Comparer-Anki">github.com/ramonamerong/Note-Comparer-Anki</a> — <span class="cred"><strong>Medium</strong> (group-based field comparison; source). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref17"><em>Multi-Field Duplicate Remover</em> (add-on 1203306800) — AnkiWeb. <a href="https://ankiweb.net/shared/info/1203306800">ankiweb.net/shared/info/1203306800</a> — <span class="cred"><strong>High</strong> (add-on listing; cross-note-type matching via field mapping). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref18"><em>Deck Deduper</em> (add-on 906103182) — AnkiWeb. <a href="https://ankiweb.net/shared/info/906103182">ankiweb.net/shared/info/906103182</a> — <span class="cred"><strong>Medium</strong> (add-on listing; single-field exact-match, back-up-first). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref19"><em>Automated Duplicate Remover</em> (add-on 141390688) — AnkiWeb. <a href="https://ankiweb.net/shared/info/141390688">ankiweb.net/shared/info/141390688</a> — <span class="cred"><strong>Medium</strong> (add-on listing; "keep oldest/newest/longest interval" rules). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+
+      <li id="ref20"><em>An Opinionated Guide to Using Anki Correctly</em> — Luise Woehlke, LessWrong. <a href="https://www.lesswrong.com/posts/7Q7DPSk4iGFJd8DRk/an-opinionated-guide-to-using-anki-correctly">lesswrong.com/posts/7Q7DPSk4iGFJd8DRk/an-opinionated-guide-to-using-anki-correctly</a> — <span class="cred"><strong>Medium/High</strong> (curated, 167 pts; "death spiral," daily limits, atomic cards). Accessed 2027-01-01.</span> <a class="backlink" href="#findings" title="Back to text">↩</a></li>
+    </ol>
+
+    <h2 id="directions">Directions</h2>
+
+    <p><strong>Open questions to resolve before building:</strong></p>
+    <ol>
+      <li><strong>Where does the SRS metadata live, exactly?</strong> Kaakatu writes seeds in <code>obsidian-spaced-repetition</code> format. Before any "leech surfacing" feature, confirm the exact frontmatter keys that plugin maintains (due/ease/lapses/interval), and whether reading them is stable across that plugin's versions.</li>
+      <li><strong>Near-duplicate definition.</strong> Decide the similarity function: exact-normalized (case/diacritic/punctuation-folded) is cheap and safe; fuzzy/embedding distance catches more but risks false positives and needs a review UI. The Anki pattern (read-only scan → explicit confirmed merge) should be the baseline.</li>
+      <li><strong>Frequency-list sourcing.</strong> A pruning recommendation needs per-language frequency lists. Confirm reuse of existing planned dictionaries (CC-CEDICT has frequency ranks only partially) vs. a dedicated frequency list per target language.</li>
+      <li><strong>Does Kaakatu need its own SRS state, or only read the other plugin's?</strong> This determines whether "retention" and "burnout" stats are computed from <code>obsidian-spaced-repetition</code> frontmatter (read-only, lower risk) or whether Kaakatu tracks its own review events.</li>
+      <li><strong>Suspend semantics in Markdown.</strong> "Suspend" in Anki is a scheduler flag. For Kaakatu seeds, decide the Markdown equivalent (a <code>#kaakatu/suspended</code> tag the SRS plugin ignores? moving to an <code>_inactive</code> folder?), and whether it interoperates with <code>obsidian-spaced-repetition</code>.</li>
+    </ol>
+
+    <p><strong>Recommended next steps (v1 scope):</strong></p>
+    <ol>
+      <li><strong>Audit the seed-note frontmatter</strong> that <code>obsidian-spaced-repetition</code> actually writes (due, ease, lapses) on a harvested phrase — this is the data foundation for every feature above.</li>
+      <li><strong>Build a read-only "Collection audit" view</strong> — the minimum viable version of the duplicate/health analyzer: list total seeds, duplicate clusters (normalized string equality first), stale/never-reviewed seeds, and orphaned seeds (source video gone). No mutations yet.</li>
+      <li><strong>Add the leech surfacer</strong> — parse lapses/ease from frontmatter and list "struggling" phrases with the reformulate/suspend/delete decision flow; mutations are explicit, back-up-first, and suspend-by-default.</li>
+      <li><strong>Add the burnout dashboard</strong> — review-load trend and projected minutes/day vs. a user-set budget, surfacing the warning signs from Finding 1 (retention drop, leech count, overdue growth).</li>
+      <li><strong>Land a frequency-based pruning recommendation</strong> once per-language frequency lists are confirmed, and update <code>BACKLOG.md</code> + <code>MEMORY.md</code>.</li>
+    </ol>
+  </main>
+</div>
+</body>
+</html>
