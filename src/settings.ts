@@ -337,8 +337,8 @@ export class KaakatuSettingTab extends PluginSettingTab {
                 control: { type: "folder", key: "audioFolder", includeRoot: false },
               },
               {
-                name: "Max audio cache",
-                desc: "Maximum total size of stored audio (MB). Oldest files are removed first when exceeded.",
+                name: "Audio cache limit",
+                desc: "Maximum size (MB) of the temporary playlist/read-aloud cache — evicted oldest-first. A short phrase clip is ~20 KB, so 50 MB ≈ 2,500 phrases. Embedded card audio is never deleted (you get a warning if it outgrows this size).",
                 control: {
                   type: "slider",
                   key: "audioMaxCacheMb",

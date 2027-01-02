@@ -63,18 +63,13 @@ item to the top "Done" section when it ships.
 - [x] Scope `isKaakatuReport` to known report filenames, not any `Analysis` folder
 - [x] Sample AI fronts (≤150) before `aiSummarizeCards` / `aiAssessDifficulty`
 
-## 🔴 Audio safety — own item (implement next, before enabling "Attach audio")
+## ✅ Audio safety — done
 
-Bigger than the quick fixes above, so it's tracked on its own. See
-`planning/main-vault-scale-hardening.md` (improvement D).
-
-- [ ] **Never delete card audio.** Split the TTS cache in two:
-  - **Card audio** (`audioFolder`, embedded `![[tts_*.mp3]]`) → never evict; warn
-    when the cap is hit (or `0` = unlimited) instead of deleting.
-  - **Playlist / read-aloud cache** (`.kaakatu-tts/`) → keep the size-capped,
-    oldest-first eviction.
-  - Today `enforceAudioCap` evicts the card folder too, so at ~50 MB it
-    silently deletes your oldest cards' audio and breaks their embeds.
+- [x] **Never delete card audio.** Card audio (`audioFolder`, embedded
+      `![[tts_*.mp3]]`) is never evicted — the plugin warns (once per session,
+      with a phrase-capacity estimate) when it outgrows the cap. The temporary
+      playlist/read-aloud cache (`.obsidian/plugins/kaakatu/cache`) is now the
+      one evicted oldest-first at `audioMaxCacheMb`.
 
 ## 🔴 High impact, low effort
 

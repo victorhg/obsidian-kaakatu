@@ -5,6 +5,10 @@ import type { KaakatuSettings } from "./settings";
 export class TTS {
   private static currentAudio: HTMLAudioElement | null = null;
   private static readonly cacheDir = ".obsidian/plugins/kaakatu/cache";
+  /** Card-audio folders already warned about this session (warn once each). */
+  private static readonly warnedCardAudioFolders = new Set<string>();
+  /** Rough size of a short phrase clip, used to estimate phrase capacity. */
+  private static readonly estimatedClipBytes = 20 * 1024;
 
   static cleanText(text: string): string {
     return text
@@ -56,7 +60,8 @@ export class TTS {
       const buffer = await this.loadOrFetch(
         app,
         this.audioKey(cleaned, settings),
-        () => this.fetchAudioBuffer(cleaned, settings)
+        () => this.fetchAudioBuffer(cleaned, settings),
+        settings.audioMaxCacheMb
       );
       await this.playBuffer(buffer);
     } catch (e) {
@@ -92,7 +97,25 @@ export class TTS {
         await app.vault.adapter.mkdir(dir);
       }
       await app.vault.adapter.writeBinary(filePath, buffer);
-      await this.enforceAudioCap(app, dir, settings.audioMaxCacheMb);
+
+      // Card audio is permanent data — never evict it. Warn (once per session)
+      // when the folder exceeds the configured cap, with an estimate of how
+      // many phrases that cap could hold.
+      const stats = await this.audioFolderStats(app, dir);
+      const capBytes = settings.audioMaxCacheMb * 1024 * 1024;
+      if (stats.totalBytes > capBytes && !this.warnedCardAudioFolders.has(dir)) {
+        this.warnedCardAudioFolders.add(dir);
+        const capacity = this.phraseCapacity(
+          settings.audioMaxCacheMb,
+          stats.avgBytes
+        );
+        const mb = Math.round(stats.totalBytes / 1024 / 1024);
+        new Notice(
+          `Kaakatu: card audio folder is ${mb} MB (cap ${settings.audioMaxCacheMb} MB ≈ ${capacity} phrases). ` +
+            `Card audio is never deleted — raise the cap or disable "Attach audio to cards".`,
+          15000
+        );
+      }
     }
 
     return `![[${fileName}]]`;
@@ -186,11 +209,16 @@ export class TTS {
     return res.arrayBuffer;
   }
 
-  /** Return cached audio for `key`, or fetch + cache it (plugin cache). */
+  /**
+   * Return cached audio for `key`, or fetch + cache it in the plugin cache.
+   * This is a true cache (re-fetchable), so it is evicted oldest-first at
+   * `maxMb` — unlike card audio, which is never evicted.
+   */
   private static async loadOrFetch(
     app: App,
     key: string,
-    fetch: () => Promise<ArrayBuffer>
+    fetch: () => Promise<ArrayBuffer>,
+    maxMb: number
   ): Promise<ArrayBuffer> {
     const filePath = `${this.cacheDir}/${this.getCacheFileName(key)}`;
     if (await app.vault.adapter.exists(filePath)) {
@@ -203,10 +231,46 @@ export class TTS {
         await app.vault.adapter.mkdir(this.cacheDir);
       }
       await app.vault.adapter.writeBinary(filePath, buffer);
+      await this.enforceAudioCap(app, this.cacheDir, maxMb);
     } catch {
       // cache write is best-effort
     }
     return buffer;
+  }
+
+  /** Aggregate byte stats for an audio folder (count, total, average). */
+  private static async audioFolderStats(
+    app: App,
+    dir: string
+  ): Promise<{ count: number; totalBytes: number; avgBytes: number }> {
+    try {
+      const listing = await app.vault.adapter.list(dir);
+      let totalBytes = 0;
+      let count = 0;
+      for (const f of listing.files) {
+        try {
+          const stat = await app.vault.adapter.stat(`${dir}/${f}`);
+          totalBytes += stat?.size ?? 0;
+          count++;
+        } catch {
+          // ignore unreadable entries
+        }
+      }
+      return {
+        count,
+        totalBytes,
+        avgBytes: count > 0 ? totalBytes / count : this.estimatedClipBytes,
+      };
+    } catch {
+      return { count: 0, totalBytes: 0, avgBytes: this.estimatedClipBytes };
+    }
+  }
+
+  /** How many phrases `maxMb` could hold at the current average clip size. */
+  private static phraseCapacity(maxMb: number, avgBytes: number): number {
+    const capBytes = maxMb * 1024 * 1024;
+    if (avgBytes <= 0) return 0;
+    return Math.floor(capBytes / avgBytes);
   }
 
   /** Delete oldest audio files until the folder is under the size cap. */

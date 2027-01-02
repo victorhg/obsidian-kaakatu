@@ -87,8 +87,11 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   providers, mirroring SR's `ttsProvider`/`ttsVoice`/`ttsBaseUrl`/`ttsApiKey`/
   `ttsModel` config. Browser speech produces no file (can't be embedded on cards).
   Card audio (`attachAudioToCards`, default off) is saved to `audioFolder`
-  (blank = `<notesFolder>/audio/`) and size-capped (`audioMaxCacheMb`, default 50)
-  with oldest-first eviction; `audioOnQuestion` puts it on the card's front.
+  (blank = `<notesFolder>/audio/`) and is **never evicted** — if it outgrows
+  `audioMaxCacheMb` the plugin warns (once/session) with a phrase-capacity
+  estimate instead of deleting. The temporary playlist/read-aloud cache
+  (`.obsidian/plugins/kaakatu/cache`) is the one evicted oldest-first at
+  `audioMaxCacheMb`; `audioOnQuestion` puts card audio on the card's front.
 - **Audio playlist** (`src/listen.ts`): scans the vault for flashcards, plays
   them as a review modal (reveal meaning, continuous / shadow play), and records
   clicks into `listenStats` (in `data.json`) for a future stats page.
