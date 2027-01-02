@@ -172,8 +172,8 @@ export class KaakatuSettingTab extends PluginSettingTab {
           },
           {
             name: "Notes folder",
-            desc: "Folder where Kaakatu video notes are stored (created if missing).",
-            control: { type: "folder", key: "notesFolder", includeRoot: false },
+            desc: "Base folder where Kaakatu video notes are stored. Type any path — it's created automatically if it doesn't exist yet (nested paths like Languages/Chinese work). Leave empty for the vault root.",
+            control: { type: "text", key: "notesFolder", placeholder: "Kaakatu" },
           },
           {
             name: "Card format",
@@ -333,8 +333,8 @@ export class KaakatuSettingTab extends PluginSettingTab {
               },
               {
                 name: "Audio folder",
-                desc: "Where card audio files are saved. Leave blank to use a subfolder of the notes folder.",
-                control: { type: "folder", key: "audioFolder", includeRoot: false },
+                desc: "Where card audio files are saved — type any path; it's created automatically if missing. Leave blank to use a subfolder of the notes folder.",
+                control: { type: "text", key: "audioFolder", placeholder: "" },
               },
               {
                 name: "Audio cache limit",
@@ -446,6 +446,12 @@ export class KaakatuSettingTab extends PluginSettingTab {
   }
 
   async setControlValue(key: string, value: unknown): Promise<void> {
+    if (
+      (key === "notesFolder" || key === "audioFolder") &&
+      typeof value === "string"
+    ) {
+      value = value.trim().replace(/^\/+|\/+$/g, "");
+    }
     (this.plugin.settings as unknown as Record<string, unknown>)[key] = value;
     await this.plugin.saveSettings();
   }

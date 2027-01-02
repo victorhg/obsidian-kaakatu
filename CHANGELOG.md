@@ -4,6 +4,15 @@ All notable changes to **Kaakatu — Language Garden Studio** are documented her
 The format follows [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The **Notes folder** and **Audio folder** settings are now free-text — type
+  any path and it's created automatically if it doesn't exist yet (nested
+  paths like `Languages/Chinese` work), instead of a picker limited to
+  existing folders.
+
 ## [0.1.1] — 2027-01-01
 
 ### Added
