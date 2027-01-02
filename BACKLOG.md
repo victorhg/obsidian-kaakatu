@@ -99,7 +99,11 @@ item to the top "Done" section when it ships.
 - [ ] **More content sources** — podcasts (Whisper), Netflix subtitles, web
       articles, ebooks / PDFs.
 - [ ] **AI tutor / voice conversation** — spoken AI partner (text model + TTS).
-- [ ] **Shareable knowledge islands** — publish / fork themed decks (from Kaakatu web).
+- [ ] **Shareable knowledge islands** — publish / fork themed decks. Islands =
+      tags (`#travel`, `#work`); share via file bundle, not a hosted feed (no
+      backend). v1: "Export island" (tag-scoped Markdown folder + audio) and
+      "Import island" (copy in, strip scheduling so cards start fresh). See
+      `research/knowledge-islands-and-micro-fluency.md`.
 - [ ] **Level placement tests** — HSK / JLPT / TOPIK / CEFR quizzes.
 - [ ] **Insights dashboard** — recall/lapse stats, streaks, coverage, listen stats.
 
