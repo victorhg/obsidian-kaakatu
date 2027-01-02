@@ -47,6 +47,31 @@ item to the top "Done" section when it ships.
 
 ---
 
+## 🚀 Main-vault scale & correctness
+
+> Plan: `planning/main-vault-scale-hardening.md` — make the vault-scanning
+> features fast, accurate, and safe before connecting a 3,000-card primary vault.
+
+**Data safety**
+- [ ] Split card audio from the evicted TTS cache — never delete a card's
+      `![[tts_*.mp3]]` when the 50 MB cap is hit (warn instead)
+
+**Correctness**
+- [ ] `daysOverdue` — parse `YYYY-MM-DD` as local date (fix UTC off-by-one on
+      "due today")
+- [ ] `cleanFront` — strip `==`/`^[...]` markers but keep the inner cloze word
+- [ ] "showing X of N" indicators on every capped table (view + snapshot)
+- [ ] Scope `isKaakatuReport` to `<notesFolder>/Analysis/`, not any `Analysis` folder
+- [ ] Sample AI fronts (≤150) before `aiSummarizeCards` / `aiAssessDifficulty`
+
+**Performance**
+- [ ] Filter all scans to flashcard notes via `metadataCache` tags (zero-read),
+      not every `.md` in the vault
+- [ ] Gate/pause the Vault-health auto-refresh (only flashcard-note changes, or
+      a manual pause)
+- [ ] Collapse Vault health's 3× vault pass into one pass over filtered notes
+- [ ] `collectPhrases` — use `cachedRead` instead of `vault.read`
+
 ## 🔴 High impact, low effort
 
 - [x] **Read any note** — run any existing note/article/pasted text through the
