@@ -72,16 +72,17 @@ See `PRD.md` (product), `planning/obsidian-plugin-plan.html` (full research/plan
   duplicate scan + per-tag (deck) breakdown + never-reviewed notes +
   collection-wide recurring vocabulary into a verdict. Two surfaces:
   (1) a live `HealthView` dashboard (command/ribbon "Vault health") with
-  click-through to offending notes and auto-refresh on vault changes;
-  (2) dated snapshots `Language Garden Health - YYYY-MM-DD.md` (command "Save
-  vault health snapshot", a Settings → General button, or the dashboard's
-  "Save snapshot") that double as an improvement history. Read-only: never
-  modifies any note; only writes the one snapshot file per run. Scans skip
-  every `Analysis/` folder (via `isKaakatuReport`). Dashboard rows **jump to
-  the exact card line** (`openFile(…, { eState: { line } })` + `setCursor` +
-  `scrollIntoView`, matching the Spaced Repetition plugin's jump-to-card);
-  card line numbers come from `parseFrontLines` (analyze.ts) and
-  `parseSrComments` (srs.ts).
+  click-through that jumps to the exact card line (`openFile(…, { eState: { line } })`
+  + `setCursor` + `scrollIntoView`) and auto-refresh gated to flashcard-note
+  changes (pauseable);
+  (2) dated snapshots `Language Garden Health - YYYY-MM-DD.md` (command / Settings
+  button / dashboard "Save snapshot") as an improvement history. Read-only: never
+  modifies a note; only writes the one snapshot file per run. All scans filter
+  to deck-tagged notes via `metadataCache` (`noteHasDeckTag` / `flashcardFiles`,
+  zero file reads) in a **single pass**, and skip Kaakatu report filenames
+  (`isKaakatuReport`). Card line numbers come from `parseFrontLines` /
+  `parseSrComments`; `daysOverdue` parses dates as local (no UTC off-by-one);
+  `cleanFront` keeps the inner cloze word (incl. `==1::word==`).
 - **TTS** (`src/tts.ts`): browser speech (default) / Google / OpenAI-compatible
   providers, mirroring SR's `ttsProvider`/`ttsVoice`/`ttsBaseUrl`/`ttsApiKey`/
   `ttsModel` config. Browser speech produces no file (can't be embedded on cards).

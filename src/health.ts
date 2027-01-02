@@ -1,15 +1,14 @@
-import { TFile, Vault } from "obsidian";
+import { App, TFile, Vault } from "obsidian";
 import {
-  findCollectionDuplicates,
-  parseFronts,
+  parseFrontLines,
   recurringVocabulary,
-  isKaakatuReport,
+  DuplicateAccumulator,
   CollectionDupReport,
+  flashcardFiles,
 } from "./analyze";
 import {
-  analyzeSrsCollection,
-  parseSrComments,
-  parseSrFrontmatter,
+  analyzeSrsInFile,
+  accumulateSrsNote,
   SrCollectionReport,
 } from "./srs";
 
@@ -81,47 +80,55 @@ function parseFrontmatterTags(content: string): string[] {
 }
 
 /**
- * Read-only scan. Never modifies any note; the only write is the single
- * report file created by `saveVaultHealth`.
+ * Read-only, single-pass scan. Never modifies any note; the only write is the
+ * single report file created by `saveVaultHealth`. Reads each flashcard note
+ * once and builds the SRS report, duplicate groups, deck breakdown, and
+ * vocabulary together.
  */
 export async function analyzeVaultHealth(
-  vault: Vault,
+  app: App,
   deckTag = "flashcards"
 ): Promise<VaultHealth> {
-  const [srs, duplicates] = await Promise.all([
-    analyzeSrsCollection(vault),
-    findCollectionDuplicates(vault),
-  ]);
+  const files = flashcardFiles(app, deckTag);
 
-  const files = vault.getMarkdownFiles().filter((f) => !isKaakatuReport(f.path));
-  const perNote = new Map(
-    srs.notes.map((n) => [
-      n.path,
-      { due: n.due, overdue: n.overdue, leeches: n.leeches },
-    ])
-  );
-
+  const srs: SrCollectionReport = {
+    notesScanned: files.length,
+    notesScheduled: 0,
+    cardsTotal: 0,
+    cardsNew: 0,
+    cardsDue: 0,
+    cardsOverdue: 0,
+    leeches: [],
+    lowEase: [],
+    notes: [],
+  };
+  const dup = new DuplicateAccumulator();
   const decks = new Map<string, DeckStats>();
   const unreviewedNotes: { path: string; cards: number }[] = [];
   const allFronts: string[] = [];
 
   for (const file of files) {
-    const content = await vault.cachedRead(file);
-    const fronts = parseFronts(content);
-    if (!fronts.length) continue;
+    const content = await app.vault.cachedRead(file);
 
-    allFronts.push(...fronts);
-    const hasSchedule =
-      parseSrComments(content).length > 0 || parseSrFrontmatter(content) !== undefined;
-    if (!hasSchedule) {
+    // SRS scheduling (per note). Returns null when the note has no schedule.
+    const a = analyzeSrsInFile(content, file.path);
+    const perNote = accumulateSrsNote(a, srs);
+
+    // Card fronts (for duplicates + vocabulary).
+    const fronts = parseFrontLines(content);
+    dup.add(fronts, file.path);
+    allFronts.push(...fronts.map((f) => f.front));
+
+    // Never-reviewed notes: cards but no scheduling data at all.
+    if (fronts.length && perNote === null) {
       unreviewedNotes.push({ path: file.path, cards: fronts.length });
     }
 
+    // Per-tag (deck) breakdown.
     const tags = parseFrontmatterTags(content).filter(
       (t) => t.toLowerCase() !== deckTag.toLowerCase()
     );
     const tagList = tags.length ? tags : ["(untagged)"];
-    const s = perNote.get(file.path);
     for (const tag of tagList) {
       const d = decks.get(tag) ?? {
         tag,
@@ -133,26 +140,30 @@ export async function analyzeVaultHealth(
       };
       d.notes++;
       d.cards += fronts.length;
-      if (s) {
-        d.due += s.due;
-        d.overdue += s.overdue;
-        d.leeches += s.leeches;
+      if (perNote) {
+        d.due += perNote.due;
+        d.overdue += perNote.overdue;
+        d.leeches += perNote.leeches;
       }
       decks.set(tag, d);
     }
   }
 
-  const deckList = [...decks.values()].sort(
-    (a, b) => b.cards - a.cards || b.overdue - a.overdue
+  srs.notes.sort(
+    (a, b) => b.overdue - a.overdue || b.leeches - a.leeches || b.cards - a.cards
   );
+  srs.leeches.sort((a, b) => b.lapses - a.lapses);
+  srs.lowEase.sort((a, b) => a.ease - b.ease);
 
   const health: VaultHealth = {
     generatedAt: new Date().toISOString(),
     dateKey: todayKey(),
     srs,
-    duplicates,
+    duplicates: dup.report(files.length),
     unreviewedNotes,
-    decks: deckList,
+    decks: [...decks.values()].sort(
+      (a, b) => b.cards - a.cards || b.overdue - a.overdue
+    ),
     vocabulary: recurringVocabulary(allFronts),
     verdict: "",
   };
@@ -215,6 +226,10 @@ export function buildVaultHealthNote(h: VaultHealth): string {
         `| #${d.tag} | ${d.notes} | ${d.cards} | ${d.due} | ${d.overdue} | ${d.leeches} |`
       );
     }
+    if (h.decks.length > MAX_ROWS) {
+      lines.push("");
+      lines.push(`_showing ${MAX_ROWS} of ${h.decks.length}_`);
+    }
     lines.push("");
   }
 
@@ -222,7 +237,9 @@ export function buildVaultHealthNote(h: VaultHealth): string {
   if (h.srs.leeches.length) {
     lines.push("## Leeches");
     lines.push("");
-    lines.push("Cards failed at least 8 times. Suspend, reformulate, or delete.");
+    lines.push(
+      `Cards failed at least 8 times (FSRS). SM-2 cards don't store a lapse count — use "Low ease" below to spot struggling SM-2 cards.`
+    );
     lines.push("");
     lines.push("| Card | Note | Lapses | Ease |");
     lines.push("|---|---|---|---|");
@@ -230,6 +247,10 @@ export function buildVaultHealthNote(h: VaultHealth): string {
       lines.push(
         `| ${l.front ?? "—"} | [[${l.path.replace(/\.md$/, "")}]] | ${l.lapses} | ${l.ease} |`
       );
+    }
+    if (h.srs.leeches.length > MAX_ROWS) {
+      lines.push("");
+      lines.push(`_showing ${MAX_ROWS} of ${h.srs.leeches.length}_`);
     }
     lines.push("");
   }
@@ -248,6 +269,10 @@ export function buildVaultHealthNote(h: VaultHealth): string {
         `| ${l.front ?? "—"} | [[${l.path.replace(/\.md$/, "")}]] | ${l.ease} |`
       );
     }
+    if (h.srs.lowEase.length > MAX_ROWS) {
+      lines.push("");
+      lines.push(`_showing ${MAX_ROWS} of ${h.srs.lowEase.length}_`);
+    }
     lines.push("");
   }
 
@@ -261,6 +286,10 @@ export function buildVaultHealthNote(h: VaultHealth): string {
       for (const g of h.duplicates.exact.slice(0, MAX_ROWS)) {
         lines.push(`| ${g.text} | ${g.files} | ${g.occurrences} |`);
       }
+      if (h.duplicates.exact.length > MAX_ROWS) {
+        lines.push("");
+        lines.push(`_showing ${MAX_ROWS} of ${h.duplicates.exact.length}_`);
+      }
       lines.push("");
     }
     if (h.duplicates.near.length) {
@@ -268,6 +297,10 @@ export function buildVaultHealthNote(h: VaultHealth): string {
       lines.push("|---|---|---|");
       for (const g of h.duplicates.near.slice(0, MAX_ROWS)) {
         lines.push(`| ${g.samples.join(" / ")} | ${g.files} | ${g.occurrences} |`);
+      }
+      if (h.duplicates.near.length > MAX_ROWS) {
+        lines.push("");
+        lines.push(`_showing ${MAX_ROWS} of ${h.duplicates.near.length}_`);
       }
       lines.push("");
     }
@@ -283,6 +316,10 @@ export function buildVaultHealthNote(h: VaultHealth): string {
     lines.push("|---|---|");
     for (const n of h.unreviewedNotes.slice(0, MAX_ROWS)) {
       lines.push(`| [[${n.path.replace(/\.md$/, "")}]] | ${n.cards} |`);
+    }
+    if (h.unreviewedNotes.length > MAX_ROWS) {
+      lines.push("");
+      lines.push(`_showing ${MAX_ROWS} of ${h.unreviewedNotes.length}_`);
     }
     lines.push("");
   }
@@ -309,6 +346,10 @@ export function buildVaultHealthNote(h: VaultHealth): string {
       lines.push(
         `| [[${n.path.replace(/\.md$/, "")}]] | ${n.cards} | ${n.due} | ${n.overdue} | ${n.leeches} |`
       );
+    }
+    if (h.srs.notes.length > MAX_ROWS) {
+      lines.push("");
+      lines.push(`_showing ${MAX_ROWS} of ${h.srs.notes.length}_`);
     }
     lines.push("");
   }

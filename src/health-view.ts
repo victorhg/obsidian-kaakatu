@@ -1,5 +1,13 @@
-import { ItemView, WorkspaceLeaf, TFile, MarkdownView, Notice } from "obsidian";
+import {
+  ItemView,
+  WorkspaceLeaf,
+  TFile,
+  TAbstractFile,
+  MarkdownView,
+  Notice,
+} from "obsidian";
 import { analyzeVaultHealth, saveVaultHealth, VaultHealth } from "./health";
+import { noteHasDeckTag } from "./analyze";
 import type KaakatuPlugin from "./main";
 
 export const VIEW_TYPE_HEALTH = "kaakatu-health";
@@ -10,6 +18,7 @@ export class HealthView extends ItemView {
   private resultsEl: HTMLElement;
   private refreshTimer: number | null = null;
   private running = false;
+  private paused = false;
 
   constructor(leaf: WorkspaceLeaf, private plugin: KaakatuPlugin) {
     super(leaf);
@@ -49,14 +58,32 @@ export class HealthView extends ItemView {
       text: "Save snapshot",
       cls: "lg-health-btn",
     });
+    const pauseBtn = actions.createEl("button", {
+      text: "Pause auto-refresh",
+      cls: "lg-health-btn",
+    });
     refreshBtn.addEventListener("click", () => void this.refresh());
     saveBtn.addEventListener("click", () => void this.saveSnapshot());
+    pauseBtn.addEventListener("click", () => {
+      this.paused = !this.paused;
+      pauseBtn.textContent = this.paused
+        ? "Resume auto-refresh"
+        : "Pause auto-refresh";
+    });
 
     this.resultsEl = container.createDiv({ cls: "lg-health-results" });
 
-    // Auto-refresh (debounced) as the vault changes, so reviewing cards in
-    // the Spaced Repetition plugin updates the numbers live.
-    const schedule = () => {
+    // Auto-refresh (debounced) only when a *flashcard* note changes, so
+    // grading cards in Spaced Repetition updates the numbers live without
+    // rescanning on every unrelated edit. Pause disables it entirely.
+    const schedule = (file: TAbstractFile) => {
+      if (this.paused) return;
+      if (
+        file instanceof TFile &&
+        !noteHasDeckTag(file, this.app.metadataCache, this.deckTag())
+      ) {
+        return;
+      }
       if (this.refreshTimer) window.clearTimeout(this.refreshTimer);
       this.refreshTimer = window.setTimeout(() => void this.refresh(), 2000);
     };
@@ -80,7 +107,7 @@ export class HealthView extends ItemView {
     if (this.running) return;
     this.running = true;
     try {
-      const health = await analyzeVaultHealth(this.app.vault, this.deckTag());
+      const health = await analyzeVaultHealth(this.app, this.deckTag());
       this.render(health);
     } catch (err) {
       this.resultsEl.empty();
@@ -95,7 +122,7 @@ export class HealthView extends ItemView {
 
   async saveSnapshot() {
     try {
-      const health = await analyzeVaultHealth(this.app.vault, this.deckTag());
+      const health = await analyzeVaultHealth(this.app, this.deckTag());
       const path = await saveVaultHealth(
         this.app.vault,
         this.plugin.settings.notesFolder,

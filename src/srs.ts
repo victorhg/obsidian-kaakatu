@@ -1,5 +1,5 @@
-import { TFile, Vault } from "obsidian";
-import { isKaakatuReport } from "./analyze";
+import { App, TFile, Vault } from "obsidian";
+import { flashcardFiles, splitSingleLineFront } from "./analyze";
 
 /**
  * Reads and analyses scheduling data written by the "Spaced Repetition"
@@ -98,8 +98,16 @@ export function difficultyToEase(difficulty: number): number {
 
 /** Days between today (start of day) and a YYYY-MM-DD / ISO date. >0 = overdue. */
 function daysOverdue(dueStr: string): number {
-  const due = new Date(dueStr);
-  if (Number.isNaN(due.getTime())) return 0;
+  // Parse YYYY-MM-DD as a LOCAL date (new Date("YYYY-MM-DD") is UTC midnight,
+  // which shifts "due today" into "overdue" for negative UTC offsets).
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dueStr);
+  let due: Date;
+  if (m) {
+    due = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  } else {
+    due = new Date(dueStr);
+    if (Number.isNaN(due.getTime())) return 0;
+  }
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   return Math.floor((today.getTime() - due.getTime()) / 86400000);
@@ -109,8 +117,8 @@ function daysOverdue(dueStr: string): number {
 function frontOfLine(line: string): string | null {
   const s = line.replace(/<!--SR:!.*?-->/g, "").trim();
   if (!s) return null;
-  if (s.includes(":::")) return s.split(":::", 1)[0].trim();
-  if (s.includes("::")) return s.split("::", 1)[0].trim();
+  const single = splitSingleLineFront(s);
+  if (single !== null) return single.trim();
   if (s.includes("??")) return s.split("??", 1)[0].trim();
   if (s.includes("==")) return s;
   return null;
@@ -254,13 +262,87 @@ export function analyzeSrsInFile(content: string, path: string): SrNoteAnalysis 
 }
 
 /**
- * Scan every Markdown note for Spaced Repetition scheduling data and aggregate
- * the burnout signals: overdue load, leeches, and ease-hell cards.
+ * Accumulate one note's SRS scheduling data into the collection report.
+ * Returns the note's due/overdue/leech counts for callers that also want a
+ * per-note breakdown (used by the single-pass Vault health scan).
+ */
+export function accumulateSrsNote(
+  a: SrNoteAnalysis,
+  report: SrCollectionReport
+): { due: number; overdue: number; leeches: number } | null {
+  if (!a.note && a.cards.length === 0) return null;
+
+  report.notesScheduled++;
+  let due = 0;
+  let overdue = 0;
+  let noteLeeches = 0;
+
+  for (const card of a.cards) {
+    if (card.suspended) continue;
+    report.cardsTotal++;
+    if (card.isNew) {
+      report.cardsNew++;
+      continue;
+    }
+
+    const od = daysOverdue(card.due);
+    if (od >= 0) due++;
+    if (od > 0) overdue++;
+
+    const lapses = card.lapses ?? 0;
+    const isLeech = card.algorithm === "FSRS" && lapses >= LEECH_LAPSE_THRESHOLD;
+    if (isLeech) {
+      noteLeeches++;
+      report.leeches.push({
+        path: a.path,
+        front: card.front,
+        line: card.line,
+        lapses,
+        ease: card.ease,
+      });
+    }
+    if (card.ease < LOW_EASE_THRESHOLD) {
+      report.lowEase.push({
+        path: a.path,
+        front: card.front,
+        line: card.line,
+        ease: card.ease,
+      });
+    }
+  }
+
+  // A note-level schedule counts as one due/overdue item.
+  if (a.note && !a.cards.length) {
+    report.cardsTotal++;
+    const od = daysOverdue(a.note.due);
+    if (od >= 0) due++;
+    if (od > 0) overdue++;
+  }
+
+  if (a.cards.length || a.note) {
+    report.cardsDue += due;
+    report.cardsOverdue += overdue;
+    report.notes.push({
+      path: a.path,
+      cards: a.cards.length,
+      due,
+      overdue,
+      leeches: noteLeeches,
+    });
+    return { due, overdue, leeches: noteLeeches };
+  }
+  return null;
+}
+
+/**
+ * Scan flashcard notes for Spaced Repetition scheduling data and aggregate the
+ * burnout signals: overdue load, leeches, and ease-hell cards.
  */
 export async function analyzeSrsCollection(
-  vault: Vault
+  app: App,
+  deckTag: string
 ): Promise<SrCollectionReport> {
-  const files = vault.getMarkdownFiles().filter((f) => !isKaakatuReport(f.path));
+  const files = flashcardFiles(app, deckTag);
   const report: SrCollectionReport = {
     notesScanned: files.length,
     notesScheduled: 0,
@@ -274,68 +356,8 @@ export async function analyzeSrsCollection(
   };
 
   for (const file of files) {
-    const content = await vault.cachedRead(file);
-    const a = analyzeSrsInFile(content, file.path);
-    if (!a.note && a.cards.length === 0) continue;
-
-    report.notesScheduled++;
-    let due = 0;
-    let overdue = 0;
-    let noteLeeches = 0;
-
-    for (const card of a.cards) {
-      if (card.suspended) continue;
-      report.cardsTotal++;
-      if (card.isNew) {
-        report.cardsNew++;
-        continue;
-      }
-
-      const od = daysOverdue(card.due);
-      if (od >= 0) due++;
-      if (od > 0) overdue++;
-
-      const lapses = card.lapses ?? 0;
-      const isLeech = card.algorithm === "FSRS" && lapses >= LEECH_LAPSE_THRESHOLD;
-      if (isLeech) {
-        noteLeeches++;
-        report.leeches.push({
-          path: file.path,
-          front: card.front,
-          line: card.line,
-          lapses,
-          ease: card.ease,
-        });
-      }
-      if (card.ease < LOW_EASE_THRESHOLD) {
-        report.lowEase.push({
-          path: file.path,
-          front: card.front,
-          line: card.line,
-          ease: card.ease,
-        });
-      }
-    }
-
-    // A note-level schedule counts as one due/overdue item.
-    if (a.note && !a.cards.length) {
-      report.cardsTotal++;
-      const od = daysOverdue(a.note.due);
-      if (od >= 0) due++;
-      if (od > 0) overdue++;
-    }
-
-    if (a.cards.length || a.note) {
-      report.cardsDue += due;
-      report.cardsOverdue += overdue;
-      report.notes.push({
-        path: file.path,
-        cards: a.cards.length,
-        due,
-        overdue,
-        leeches: noteLeeches,
-      });
-    }
+    const content = await app.vault.cachedRead(file);
+    accumulateSrsNote(analyzeSrsInFile(content, file.path), report);
   }
 
   report.notes.sort(
@@ -369,7 +391,7 @@ export function buildSrsReportNote(r: SrCollectionReport): string {
     lines.push("## Leeches");
     lines.push("");
     lines.push(
-      `Cards failed at least ${LEECH_LAPSE_THRESHOLD} times (FSRS). Suspend, reformulate, or delete these.`
+      `Cards failed at least ${LEECH_LAPSE_THRESHOLD} times (FSRS). SM-2 cards don't store a lapse count — use "Low ease" below to spot struggling SM-2 cards.`
     );
     lines.push("");
     lines.push("| Card | Note | Lapses | Ease |");
@@ -378,6 +400,10 @@ export function buildSrsReportNote(r: SrCollectionReport): string {
       lines.push(
         `| ${l.front ?? "—"} | [[${l.path.replace(/\.md$/, "")}]] | ${l.lapses} | ${l.ease} |`
       );
+    }
+    if (r.leeches.length > MAX_ROWS) {
+      lines.push("");
+      lines.push(`_showing ${MAX_ROWS} of ${r.leeches.length}_`);
     }
     lines.push("");
   }
@@ -393,6 +419,10 @@ export function buildSrsReportNote(r: SrCollectionReport): string {
       lines.push(
         `| ${l.front ?? "—"} | [[${l.path.replace(/\.md$/, "")}]] | ${l.ease} |`
       );
+    }
+    if (r.lowEase.length > MAX_ROWS) {
+      lines.push("");
+      lines.push(`_showing ${MAX_ROWS} of ${r.lowEase.length}_`);
     }
     lines.push("");
   }
@@ -413,6 +443,10 @@ export function buildSrsReportNote(r: SrCollectionReport): string {
       lines.push(
         `| [[${n.path.replace(/\.md$/, "")}]] | ${n.cards} | ${n.due} | ${n.overdue} | ${n.leeches} |`
       );
+    }
+    if (r.notes.length > MAX_ROWS) {
+      lines.push("");
+      lines.push(`_showing ${MAX_ROWS} of ${r.notes.length}_`);
     }
     lines.push("");
   }

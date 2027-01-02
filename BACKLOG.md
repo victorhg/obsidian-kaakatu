@@ -52,25 +52,29 @@ item to the top "Done" section when it ships.
 > Plan: `planning/main-vault-scale-hardening.md` — make the vault-scanning
 > features fast, accurate, and safe before connecting a 3,000-card primary vault.
 
-**Data safety**
-- [ ] Split card audio from the evicted TTS cache — never delete a card's
-      `![[tts_*.mp3]]` when the 50 MB cap is hit (warn instead)
-
-**Correctness**
-- [ ] `daysOverdue` — parse `YYYY-MM-DD` as local date (fix UTC off-by-one on
-      "due today")
-- [ ] `cleanFront` — strip `==`/`^[...]` markers but keep the inner cloze word
-- [ ] "showing X of N" indicators on every capped table (view + snapshot)
-- [ ] Scope `isKaakatuReport` to `<notesFolder>/Analysis/`, not any `Analysis` folder
-- [ ] Sample AI fronts (≤150) before `aiSummarizeCards` / `aiAssessDifficulty`
-
-**Performance**
-- [ ] Filter all scans to flashcard notes via `metadataCache` tags (zero-read),
+- [x] Filter all scans to flashcard notes via `metadataCache` tags (zero-read),
       not every `.md` in the vault
-- [ ] Gate/pause the Vault-health auto-refresh (only flashcard-note changes, or
-      a manual pause)
-- [ ] Collapse Vault health's 3× vault pass into one pass over filtered notes
-- [ ] `collectPhrases` — use `cachedRead` instead of `vault.read`
+- [x] Collapse Vault health's 3× vault pass into one pass over filtered notes
+- [x] Gate/pause the Vault-health auto-refresh (only flashcard-note changes)
+- [x] `collectPhrases` — filter to flashcard notes + `cachedRead`
+- [x] `daysOverdue` — parse `YYYY-MM-DD` as local date (timezone fix)
+- [x] `cleanFront` — keep the inner cloze word (incl. `==1::word==` numbered clozes)
+- [x] "showing X of N" indicators on every capped table (view + snapshot)
+- [x] Scope `isKaakatuReport` to known report filenames, not any `Analysis` folder
+- [x] Sample AI fronts (≤150) before `aiSummarizeCards` / `aiAssessDifficulty`
+
+## 🔴 Audio safety — own item (implement next, before enabling "Attach audio")
+
+Bigger than the quick fixes above, so it's tracked on its own. See
+`planning/main-vault-scale-hardening.md` (improvement D).
+
+- [ ] **Never delete card audio.** Split the TTS cache in two:
+  - **Card audio** (`audioFolder`, embedded `![[tts_*.mp3]]`) → never evict; warn
+    when the cap is hit (or `0` = unlimited) instead of deleting.
+  - **Playlist / read-aloud cache** (`.kaakatu-tts/`) → keep the size-capped,
+    oldest-first eviction.
+  - Today `enforceAudioCap` evicts the card folder too, so at ~50 MB it
+    silently deletes your oldest cards' audio and breaks their embeds.
 
 ## 🔴 High impact, low effort
 

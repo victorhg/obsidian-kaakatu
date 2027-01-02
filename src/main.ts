@@ -512,7 +512,10 @@ export default class KaakatuPlugin extends Plugin {
 
       // Collection-wide duplicate scan (the phrase re-harvested across notes).
       try {
-        analysis.collection = await findCollectionDuplicates(this.app.vault);
+        analysis.collection = await findCollectionDuplicates(
+          this.app,
+          this.settings.deckTag
+        );
       } catch {
         // Duplicate scan failed — still save the note-local analysis.
       }
@@ -523,12 +526,22 @@ export default class KaakatuPlugin extends Plugin {
       if (hasAi) {
         try {
           const fronts = parseFronts(content);
+          // Cap what we send to the model so a large note doesn't blow the
+          // context window or burn tokens on hundreds of fronts.
+          const MAX_AI_CARDS = 150;
+          const aiSample =
+            fronts.length > MAX_AI_CARDS
+              ? [
+                  ...fronts.slice(0, MAX_AI_CARDS),
+                  `…and ${fronts.length - MAX_AI_CARDS} more cards`,
+                ]
+              : fronts;
           const mainName =
             LANGUAGES[this.settings.mainLanguage] ?? this.settings.mainLanguage;
           const config = this.resolveAi();
           const [summary, difficulty] = await Promise.all([
-            aiSummarizeCards(fronts, mainName, config),
-            aiAssessDifficulty(fronts, mainName, config),
+            aiSummarizeCards(aiSample, mainName, config),
+            aiAssessDifficulty(aiSample, mainName, config),
           ]);
           analysis.summary = summary;
           analysis.difficulty = difficulty;
@@ -563,7 +576,10 @@ export default class KaakatuPlugin extends Plugin {
   private async analyzeSrsData() {
     const working = new Notice("Kaakatu: analysing spaced repetition data…", 0);
     try {
-      const report = await analyzeSrsCollection(this.app.vault);
+      const report = await analyzeSrsCollection(
+        this.app,
+        this.settings.deckTag
+      );
       const path = await saveSrsReport(
         this.app.vault,
         this.settings.notesFolder,
@@ -607,7 +623,7 @@ export default class KaakatuPlugin extends Plugin {
     const working = new Notice("Kaakatu: analysing vault health…", 0);
     try {
       const health = await analyzeVaultHealth(
-        this.app.vault,
+        this.app,
         this.settings.deckTag.replace(/^#+/, "")
       );
       const path = await saveVaultHealth(

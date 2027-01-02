@@ -1,5 +1,6 @@
 import { App, Modal, setIcon } from "obsidian";
 import { TTS } from "./tts";
+import { flashcardFiles } from "./analyze";
 import type KaakatuPlugin from "./main";
 
 export interface ListenStats {
@@ -50,10 +51,10 @@ function parseFlashcards(content: string): Phrase[] {
   return result;
 }
 
-async function collectPhrases(app: App): Promise<Phrase[]> {
+async function collectPhrases(app: App, deckTag: string): Promise<Phrase[]> {
   const phrases: Phrase[] = [];
-  for (const file of app.vault.getMarkdownFiles()) {
-    const content = await app.vault.read(file);
+  for (const file of flashcardFiles(app, deckTag)) {
+    const content = await app.vault.cachedRead(file);
     phrases.push(...parseFlashcards(content));
   }
   return phrases;
@@ -116,7 +117,10 @@ export class ListenModal extends Modal {
   }
 
   async onOpen() {
-    this.phrases = await collectPhrases(this.app);
+    this.phrases = await collectPhrases(
+      this.app,
+      this.plugin.settings.deckTag
+    );
     this.plugin.startListenSession();
 
     const { contentEl } = this;

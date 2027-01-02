@@ -1,4 +1,4 @@
-import { TFile, Vault } from "obsidian";
+import { App, MetadataCache, TFile, Vault } from "obsidian";
 
 /** Common Chinese function characters — n-grams containing any are filtered out. */
 const FUNCTION_CHARS = new Set(
@@ -57,13 +57,40 @@ function normalizeKey(front: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
-/** Strip cloze markers (`==x==`), hints (`^[...]`), and leading list markers. */
+/** Strip cloze markers but keep the inner word, drop `^[...]` hints, and
+ * leading list markers. Handles `==word==`, `==1::word==`, `=={1::word}==`. */
 function cleanFront(s: string): string {
   return s
-    .replace(/==[^=]*==/g, "")
+    .replace(/==([^=]*)==/g, (_m, inner: string) => {
+      let word = inner;
+      word = word.replace(/^\{|\}$/g, ""); // {1::word} → 1::word
+      word = word.replace(/^\d+::/, ""); // 1::word → word
+      return word;
+    })
     .replace(/\^\[[^\]]*\]/g, "")
     .replace(/^[\s\d.*#•·-]+/, "")
     .trim();
+}
+
+/**
+ * If `s` is a single-line card (`::` / `:::` separator outside any `==…==`
+ * cloze marker), return the front; otherwise null. A `::` inside a cloze
+ * marker (numbered cloze like `==1::answer==`) must not be treated as the
+ * card separator.
+ */
+export function splitSingleLineFront(s: string): string | null {
+  let inCloze = false;
+  for (let i = 0; i < s.length - 1; i++) {
+    if (s[i] === "=" && s[i + 1] === "=") {
+      inCloze = !inCloze;
+      i++; // skip the second =
+      continue;
+    }
+    if (!inCloze && s[i] === ":" && s[i + 1] === ":") {
+      return s.slice(0, i);
+    }
+  }
+  return null;
 }
 
 /** Extract card fronts (single-line `::`/`:::`, cloze `==`, and multi-line
@@ -106,7 +133,8 @@ export function parseFrontLines(content: string): FrontLine[] {
     }
 
     let front = "";
-    if (s.includes("::")) front = s.split("::", 1)[0];
+    const single = splitSingleLineFront(s);
+    if (single !== null) front = single;
     else if (s.includes("==")) front = s;
 
     front = cleanFront(front);
@@ -201,8 +229,6 @@ export function analyzeContent(content: string): CardAnalysis {
 
 /** Kaakatu-generated report files that must not be re-scanned as cards. */
 export function isKaakatuReport(path: string): boolean {
-  // All reports live under an `Analysis` folder — exclude the whole folder.
-  if (path.split("/").includes("Analysis")) return true;
   const name = path.split("/").pop() ?? path;
   return (
     /^Language Garden Health - \d{4}-\d{2}-\d{2}\.md$/.test(name) ||
@@ -212,23 +238,42 @@ export function isKaakatuReport(path: string): boolean {
   );
 }
 
-/**
- * Scan every Markdown note in the vault and group cards that repeat across
- * notes. Exact groups match on the raw front text; near groups match after
- * case/diacritic/punctuation folding. This is the collection-hygiene signal:
- * a phrase re-harvested from multiple videos is almost always a candidate
- * for merging or suspension.
- */
-export async function findCollectionDuplicates(
-  vault: Vault
-): Promise<CollectionDupReport> {
-  const files = vault.getMarkdownFiles().filter((f) => !isKaakatuReport(f.path));
+/** Does this note carry the deck tag (e.g. #flashcards)? Uses the metadata
+ * cache (no file read) so filtering a large vault stays cheap. */
+export function noteHasDeckTag(
+  file: TFile,
+  metadataCache: MetadataCache,
+  deckTag: string
+): boolean {
+  const target = deckTag.replace(/^#+/, "").toLowerCase();
+  if (!target) return true; // no deck tag configured → scan everything
+  const tags = metadataCache.getFileCache(file)?.frontmatter?.tags;
+  if (!tags) return false;
+  const list = Array.isArray(tags) ? tags : [tags];
+  return list.some(
+    (t) => String(t).replace(/^#+/, "").toLowerCase() === target
+  );
+}
 
-  const exact = new Map<
+/** Markdown notes that could contain flashcards: deck-tagged, not Kaakatu reports. */
+export function flashcardFiles(app: App, deckTag: string): TFile[] {
+  return app.vault
+    .getMarkdownFiles()
+    .filter((f) => !isKaakatuReport(f.path))
+    .filter((f) => noteHasDeckTag(f, app.metadataCache, deckTag));
+}
+
+/**
+ * Accumulates duplicate-card statistics across files. One instance per scan;
+ * call `add()` per file, then `report()` once at the end. Reused by both the
+ * standalone duplicate scan and the single-pass Vault health scan.
+ */
+export class DuplicateAccumulator {
+  private exact = new Map<
     string,
     { occurrences: number; files: Set<string>; locations: { path: string; line: number }[] }
   >();
-  const near = new Map<
+  private near = new Map<
     string,
     {
       occurrences: number;
@@ -237,81 +282,97 @@ export async function findCollectionDuplicates(
       locations: { path: string; line: number }[];
     }
   >();
+  totalCards = 0;
 
-  let totalCards = 0;
-
-  for (const file of files) {
-    const content = await vault.cachedRead(file);
-    const fronts = parseFrontLines(content);
-    totalCards += fronts.length;
-
+  add(fronts: FrontLine[], path: string): void {
+    this.totalCards += fronts.length;
     const seenExact = new Set<string>();
     for (const { front, line } of fronts) {
       if (!seenExact.has(front)) {
         seenExact.add(front);
-        const e = exact.get(front) ?? {
+        const e = this.exact.get(front) ?? {
           occurrences: 0,
           files: new Set<string>(),
           locations: [],
         };
         e.occurrences++;
-        e.files.add(file.path);
-        if (e.locations.length < 5) e.locations.push({ path: file.path, line });
-        exact.set(front, e);
+        e.files.add(path);
+        if (e.locations.length < 5) e.locations.push({ path, line });
+        this.exact.set(front, e);
       }
 
       const key = normalizeKey(front);
       if (!key) continue;
-      const n = near.get(key) ?? {
+      const n = this.near.get(key) ?? {
         occurrences: 0,
         files: new Set<string>(),
         samples: new Set<string>(),
         locations: [],
       };
       n.occurrences++;
-      n.files.add(file.path);
+      n.files.add(path);
       if (n.samples.size < 3) n.samples.add(front);
-      if (n.locations.length < 5) n.locations.push({ path: file.path, line });
-      near.set(key, n);
+      if (n.locations.length < 5) n.locations.push({ path, line });
+      this.near.set(key, n);
     }
   }
 
-  const toGroups = (
-    map: Map<
-      string,
-      {
-        occurrences: number;
-        files: Set<string>;
-        samples?: Set<string>;
-        locations: { path: string; line: number }[];
+  report(totalNotes: number): CollectionDupReport {
+    const toGroups = (
+      map: Map<
+        string,
+        {
+          occurrences: number;
+          files: Set<string>;
+          samples?: Set<string>;
+          locations: { path: string; line: number }[];
+        }
+      >,
+      wantNear: boolean
+    ): CollectionDupGroup[] => {
+      const groups: CollectionDupGroup[] = [];
+      for (const [text, v] of map) {
+        if (v.files.size <= 1) continue; // only cross-note repetition matters here
+        const samples = v.samples ? [...v.samples] : [text];
+        groups.push({
+          text: wantNear ? samples.join(" / ") : text,
+          samples,
+          occurrences: v.occurrences,
+          files: v.files.size,
+          fileList: [...v.files].slice(0, 5),
+          locations: v.locations,
+        });
       }
-    >,
-    wantNear: boolean
-  ): CollectionDupGroup[] => {
-    const groups: CollectionDupGroup[] = [];
-    for (const [text, v] of map) {
-      if (v.files.size <= 1) continue; // only cross-note repetition matters here
-      const samples = v.samples ? [...v.samples] : [text];
-      groups.push({
-        text: wantNear ? samples.join(" / ") : text,
-        samples,
-        occurrences: v.occurrences,
-        files: v.files.size,
-        fileList: [...v.files].slice(0, 5),
-        locations: v.locations,
-      });
-    }
-    return groups
-      .sort((a, b) => b.files - a.files || b.occurrences - a.occurrences)
-      .slice(0, 60);
-  };
+      return groups
+        .sort((a, b) => b.files - a.files || b.occurrences - a.occurrences)
+        .slice(0, 60);
+    };
 
-  return {
-    totalNotes: files.length,
-    totalCards,
-    exact: toGroups(exact, false),
-    near: toGroups(near, true),
-  };
+    return {
+      totalNotes,
+      totalCards: this.totalCards,
+      exact: toGroups(this.exact, false),
+      near: toGroups(this.near, true),
+    };
+  }
+}
+
+/**
+ * Scan flashcard notes and group cards that repeat across notes. Exact groups
+ * match on the raw front text; near groups match after case/diacritic/
+ * punctuation folding.
+ */
+export async function findCollectionDuplicates(
+  app: App,
+  deckTag: string
+): Promise<CollectionDupReport> {
+  const files = flashcardFiles(app, deckTag);
+  const acc = new DuplicateAccumulator();
+  for (const file of files) {
+    const content = await app.vault.cachedRead(file);
+    acc.add(parseFrontLines(content), file.path);
+  }
+  return acc.report(files.length);
 }
 
 export function buildAnalysisNote(
